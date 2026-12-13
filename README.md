@@ -10,13 +10,13 @@
 
 DILIH 1.4 · English · Italiano · Español · Français · Deutsch
 
-<p>
-  <img src="docs/catalog.png" width="30%" alt="Six vehicles in the Palmshift catalog">
-  <img src="docs/filters.png" width="30%" alt="Brand, budget and favorite filters">
-  <img src="docs/details.png" width="30%" alt="Vehicle details and purchase controls">
+<p align="center">
+  <img src="docs/screenshots/catalog.png" width="32%" alt="Palmshift catalog with six vehicle photos and the Bravado Banshee selected">
+  <img src="docs/screenshots/italirsx.png" width="32%" alt="Grotti Itali RSX with price, performance and purchase options">
+  <img src="docs/screenshots/garage.png" width="32%" alt="Two-car garage with a Bravado Banshee and one free space">
 </p>
 
-These screenshots come from the offline preview. The public build draws vehicle illustrations. You can supply local photos.
+The Italian offline preview shows the catalog, the Grotti Itali RSX and the garage with [local vehicle photos](#local-photos). The balance is simulated. Palmshift uses illustrations until you add your own photos.
 
 > **Compatibility**
 > In-game use requires the Palmshift 1.4 native-home renderer for DILIH. Stock VISE alone cannot draw this interface. The offline preview runs without a game installation. See [renderer setup](docs/renderer.md) before installing.
