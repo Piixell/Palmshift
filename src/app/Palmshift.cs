@@ -858,16 +858,40 @@ partial class Palmshift
         using (var reader = new StreamReader(file))
             return new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(reader.ReadToEnd());
     }
-    string lastLaunch = "";
-    void CheckLaunch()
+    // The profile persists across sessions. A snapshot is not a tile press.
+    long launchEpoch = -1, launchCounter;
+    bool needBaseline = true;
+    bool ObserveLaunch(Dictionary<string,object> data)
     {
+        if (data == null) return false;
+        var parts = Get(data, "palmshift_launch", "").Split('-');
+        long epoch, count;
+        if (parts.Length != 2 ||
+            !long.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out epoch) ||
+            !long.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out count))
+            return false;
+        // Luau writes the session ID before resetting the counter. Older hosts
+        // may only expose the combined launch token.
+        if (data.ContainsKey("palmshift_epoch") && Get(data, "palmshift_epoch", "") != parts[0])
+            return false;
+        if (epoch < launchEpoch) return false;
+        bool newer = epoch > launchEpoch || count > launchCounter;
+        if (newer)
+        {
+            launchEpoch = epoch;
+            launchCounter = count;
+        }
+        bool open = !needBaseline && newer && count > 0 && !active;
+        needBaseline = false;
+        return open;
+    }
+    void CheckLaunch(bool snapshot)
+    {
+        // On close, drain presses recorded while active before acknowledging
+        // the close. Retry a torn read without replaying it on the next poll.
+        if (snapshot) needBaseline = true;
         try {
-            var data = ReadProfile();
-            if (data == null) return;
-            string launch = Get(data,"palmshift_launch","");
-            if (launch == lastLaunch || !System.Text.RegularExpressions.Regex.IsMatch(launch, @"^\d+-\d+$")) return;
-            lastLaunch = launch;
-            if (launch.EndsWith("-0") || active) return;
+            if (!ObserveLaunch(ReadProfile())) return;
             output.WriteByte(3);
             output.Flush();
         } catch (IOException) { }
@@ -878,6 +902,7 @@ partial class Palmshift
     void Pipe(bool nativeHome)
     {
         output = Console.OpenStandardOutput();
+        if (nativeHome) CheckLaunch(true);
         var q = new System.Collections.Concurrent.BlockingCollection<int>();
         var reader = new Thread(delegate() { using (var input = Console.OpenStandardInput()) {
             int k; while ((k = input.ReadByte()) >= 0) q.Add(k); q.CompleteAdding();
@@ -888,11 +913,12 @@ partial class Palmshift
         {
             int k;
             bool changed = q.TryTake(out k, 120);
-            if (nativeHome && !active && !changed) CheckLaunch();
+            if (nativeHome && !active && !changed) CheckLaunch(false);
             if (changed)
             {
                 bool open = active;
                 Key(k);
+                if (nativeHome && !active && (open || k == 0)) CheckLaunch(true);
                 if (!active && open && k != 0)
                 {
                     output.WriteByte(2);
