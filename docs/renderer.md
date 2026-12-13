@@ -1,6 +1,6 @@
 # Phone renderer
 
-Version 1.4 requires a matching native-home renderer. Earlier versions paint over Settings and cannot dispatch the new launch event. VISE registers the Palmshift label and icon. The renderer leaves home pixels and inputs untouched until the helper emits byte 3 on a native launch. The helper is started with the extra native-home argument. Byte 2 returns input to iFruit. Check vise.log for "native tile registered" or a provider error.
+Palmshift 0.1.0 requires a matching native-home renderer. Earlier versions paint over Settings and cannot dispatch the new launch event. VISE registers the Palmshift label and icon. The renderer leaves home pixels and inputs untouched until the helper emits byte 3 on a native launch. The helper is started with the extra native-home argument. Byte 2 returns input to iFruit. Check vise.log for "native tile registered" or a provider error.
 
 ## Native launch events
 

@@ -47,7 +47,7 @@ def verified_photos():
 
 def main():
     subprocess.run(["cmd.exe", "/d", "/c", "build.cmd"], cwd=ROOT, check=True)
-    release = ROOT / "dist" / "Palmshift-1.4.0-rc.1-win64.zip"
+    release = ROOT / "dist" / "Palmshift-0.1.0-win64.zip"
     release.parent.mkdir(exist_ok=True)
     temp = release.with_suffix(".tmp")
     with zipfile.ZipFile(temp, "w", zipfile.ZIP_DEFLATED) as archive:

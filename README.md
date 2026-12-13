@@ -1,7 +1,7 @@
 # Palmshift
 
 [![Windows build](https://github.com/Piixell/Palmshift/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/Piixell/Palmshift/actions/workflows/windows.yml)
-![Version](https://img.shields.io/badge/version-1.4.0--rc.1-2563eb)
+![Version](https://img.shields.io/badge/version-0.1.0-2563eb)
 ![Platform](https://img.shields.io/badge/platform-Windows_x64-0078D4)
 ![VISE](https://img.shields.io/badge/VISE-0.5.0-087E75)
 [![License](https://img.shields.io/badge/license-MIT-15803d)](LICENSE)
@@ -19,7 +19,13 @@ DILIH 1.4 · English · Italiano · Español · Français · Deutsch
 The Italian offline preview shows the catalog, the Grotti Itali RSX and the garage with [local vehicle photos](#local-photos). The balance is simulated. All 155 vehicle images are included in the source ZIP and Windows package.
 
 > **Compatibility**
-> In-game use requires the Palmshift 1.4 native-home renderer for DILIH. Stock VISE alone cannot draw this interface. The offline preview runs without a game installation. See [renderer setup](docs/renderer.md) before installing.
+> In-game use requires the Palmshift native-home renderer for DILIH 1.4. Stock VISE alone cannot draw this interface. The offline preview runs without a game installation. See [renderer setup](docs/renderer.md) before installing.
+
+## Downloads and versioning
+
+Download [Palmshift 0.1.0 for Windows x64](https://github.com/Piixell/Palmshift/releases/download/v0.1.0/Palmshift-0.1.0-win64.zip) or see the [release notes and source code](https://github.com/Piixell/Palmshift/releases/tag/v0.1.0).
+
+0.1.0 starts the public release series. Routine updates will use 0.1.1, 0.1.2 and subsequent patch numbers. The next planned milestone is 0.2.0. Version 1.0.0 is reserved for the first final build. Older 1.x labels refer to development builds predating this series.
 
 ## Languages and tools
 
@@ -47,9 +53,7 @@ Use Windows x64, Visual Studio 2022 Build Tools with **Desktop development with 
    ```
 
 3. Look for `PASS catalog, filters, favorites and garage`. The runtime files are in `build/bin/`.
-4. To rebuild, run tests and produce `dist/Palmshift-1.4.0-rc.1-win64.zip` in one step, run `python package.py`. The script prints the ZIP's SHA-256 checksum.
-
-For a prebuilt package, sign in to GitHub, open [Windows build](https://github.com/Piixell/Palmshift/actions/workflows/windows.yml), choose a successful run on `main` and download the Windows ZIP under **Artifacts**. The source ZIP and the runtime ZIP have different contents.
+4. To rebuild, run tests and produce `dist/Palmshift-0.1.0-win64.zip` in one step, run `python package.py`. The script prints the ZIP's SHA-256 checksum.
 
 ## Try it offline
 

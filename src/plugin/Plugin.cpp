@@ -24,7 +24,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1 *host, vise_plugin_info_v1 *info)
         host->size < offsetof(vise_host_api_v1, register_tick))
         return VISE_ERR_ABI_MISMATCH;
     *info = {sizeof(*info),     VISE_ABI_MAJOR,     VISE_ABI_MINOR,
-             view("Palmshift"), view("1.4.0-rc.1"), view("Palmshift contributors")};
+             view("Palmshift"), view("0.1.0"), view("Palmshift contributors")};
     auto log = [&](vise_log_level_t level, const char *text) {
         if (host->log)
             host->log(host->ctx, level, view(text));
