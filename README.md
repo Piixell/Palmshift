@@ -27,6 +27,7 @@ These screenshots come from the offline preview. The public build draws vehicle 
 | --- | --- | --- |
 | C# / .NET Framework 4.8 | iFruit interface, catalog, photos and input | `src/app/` |
 | C++17 | Native ASI plugin that connects VISE to the UI helper | `src/plugin/` |
+| C | VISE ABI declarations used by the C++ plugin | `src/plugin/vise.h` |
 | Luau | Purchases, bank transactions, garage and delivery | `src/scripts/palmshift.luau` |
 | Python | Packaging, integration tests and renderer preparation | `package.py`, `tests/`, `tools/` |
 | Lua 5.3 | Offline gameplay tests | `tests/test.lua` |
