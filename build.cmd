@@ -7,7 +7,7 @@ for /f "usebackq tokens=*" %%I in (`"%VSWHERE%" -latest -products * -requires Mi
 if not defined VSROOT exit /b 1
 call "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
 set "CSC=%windir%\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-for %%D in (build\bin\plugins\Palmshift\locales build\bin\scripts\palmshift build\tests build\obj) do if not exist %%D mkdir %%D
+for %%D in (build\bin\palmshift\photos build\bin\plugins\Palmshift\locales build\bin\scripts\palmshift build\tests build\obj) do if not exist %%D mkdir %%D
 "%CSC%" /nologo /out:build\obj\IconBuilder.exe tools\Icon.cs || exit /b 1
 build\obj\IconBuilder.exe build\bin\scripts\palmshift\icon.png || exit /b 1
 cl /nologo /std:c++17 /EHsc /O2 /MT /LD /Fobuild\obj\Plugin.obj src\plugin\Plugin.cpp /link /OUT:build\bin\plugins\palmshift.asi /IMPLIB:build\obj\plugin.lib || exit /b 1
@@ -19,6 +19,8 @@ build\tests\TestPlugin.exe "%CD%\build\bin" || exit /b 1
 if not exist build\tests\locales mkdir build\tests\locales
 copy /y locales\*.json build\bin\plugins\Palmshift\locales\ >nul || exit /b 1
 copy /y locales\*.json build\tests\locales\ >nul || exit /b 1
+copy /y assets\photos\*.jpg build\bin\palmshift\photos\ >nul || exit /b 1
+copy /y assets\photos\*.png build\bin\palmshift\photos\ >nul || exit /b 1
 pushd build\tests
 AppTests.exe test || exit /b 1
 popd

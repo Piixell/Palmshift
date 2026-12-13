@@ -22,6 +22,8 @@
 palmshift/photos/
 .env*
 
+!assets/photos/*.jpg
+!assets/photos/*.png
 !docs/catalog.png
 !docs/filters.png
 !docs/details.png

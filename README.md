@@ -16,7 +16,7 @@ DILIH 1.4 · English · Italiano · Español · Français · Deutsch
   <img src="docs/screenshots/garage.png" width="32%" alt="Two-car garage with a Bravado Banshee and one free space">
 </p>
 
-The Italian offline preview shows the catalog, the Grotti Itali RSX and the garage with [local vehicle photos](#local-photos). The balance is simulated. Palmshift uses illustrations until you add your own photos.
+The Italian offline preview shows the catalog, the Grotti Itali RSX and the garage with [local vehicle photos](#local-photos). The balance is simulated. All 155 vehicle images are included in the source ZIP and Windows package.
 
 > **Compatibility**
 > In-game use requires the Palmshift 1.4 native-home renderer for DILIH. Stock VISE alone cannot draw this interface. The offline preview runs without a game installation. See [renderer setup](docs/renderer.md) before installing.
@@ -87,7 +87,9 @@ If the launcher can select both larp.exe and larp-v3.exe, check that **both** us
 
 ## Local photos
 
-Place your own JPEG or PNG files in **bin/palmshift/photos/**, named by vehicle ID, for example banshee.jpg. Restart the app after changes. Missing or unreadable files fall back to illustrations. No image downloads or accounts are required.
+The build copies [155 photos](assets/photos/) to **build/bin/palmshift/photos/**. Packaging checks every vehicle ID and SHA-256 checksum against [photos.csv](photos.csv), which also lists the original URLs. Keep the entire bin folder together.
+
+To customize a vehicle after installation, replace its file in **bin/palmshift/photos/**. Keep just one JPEG or PNG per vehicle ID, for example banshee.jpg. Back up custom photos before upgrading or rebuilding. Restart the app after changes. Missing or unreadable files fall back to illustrations. No image downloads or accounts are required.
 
 ## Development
 
