@@ -12,6 +12,7 @@ FILES = (
     "build/bin/scripts/palmshift/icon.png",
     *("build/bin/plugins/Palmshift/locales/" + f.name for f in sorted((ROOT / "locales").glob("*.json"))),
     "src/plugin/LICENSE-VISE.txt",
+    "LICENSE",
     "NOTICE.md",
     "README.md",
     "docs/renderer.md",
