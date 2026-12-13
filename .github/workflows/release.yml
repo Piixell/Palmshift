@@ -23,7 +23,7 @@ jobs:
           $version = $env:GITHUB_REF_NAME.Substring(1)
           $notes = "docs/releases/$version.md"
           $zip = "Palmshift-$version-win64.zip"
-          $product = (Get-Item build/bin/plugins/Palmshift/Palmshift.exe).VersionInfo.ProductVersion
+          $product = (Get-Content VERSION -Raw).Trim()
           if ($product -ne $version -or !(Test-Path $notes)) { throw "Check version and release notes" }
           $hash = (Get-FileHash "dist/$zip" -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $zip" | Set-Content "dist/$zip.sha256" -Encoding ascii

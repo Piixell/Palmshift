@@ -1,8 +1,9 @@
 # Credits and distribution
 
-Original Palmshift code is available under the [MIT license](LICENSE). Third-party terms remain separate.
+Based on vise-trailer by bagelshootingvertigo (https://github.com/bagelshootingvertigo/vise-trailer)
 
-- The public C ABI header comes from [VISE 0.4.0](https://github.com/letilav0/VISE/tree/v0.4.0), ABI 1.1. The target runtime is VISE 0.5.0. See [the MIT notice](src/plugin/LICENSE-VISE.txt).
-- The optional renderer preparation tool uses local source archives for [DILIH](https://github.com/RicerBoy/DropItLikeItsHot) and [Scorpion YouTube Phone](https://github.com/therealencryptedstudios/scorpion-youtube-phone). No upstream renderer source archive or renderer executable ships here. Review upstream terms before sharing modified builds.
-- Vehicle references and specifications were compiled with help from [Six Explorer](https://six.mics.dev/vehicles) and [GTABase](https://www.gtabase.com/it/gta-6/veicoli/). Ratings, prices and variant matches are for gameplay and may differ from the game. The packaged vehicle images include 143 JPEGs from GTABase and 12 PNG previews converted from Six Explorer WebP files. See [photos.csv](photos.csv) for individual sources. These images are outside the MIT license for the code.
-- Game names, vehicle names and trademarks belong to their respective owners. This independent project is unaffiliated with Rockstar Games, Take-Two Interactive or the upstream projects.
+- The display lifecycle and input handling adapt [vise-trailer at 348f6ab](https://github.com/bagelshootingvertigo/vise-trailer/tree/348f6abfb4d04d55b2f4c21941f98b65a510881c). The combined app uses GPL-3.0-or-later with the additional attribution terms in NOTICE. Keep that file unchanged.
+- Original Palmshift contributions from 0.1.0 retain the copyright and permission notice in LICENSE-MIT.
+- [VISE](https://github.com/letilav0/VISE) provides the runtime and UI Kit. [Luau](https://github.com/luau-lang/luau) is used for offline validation. These external dependencies are fetched for testing and excluded from the package.
+- Vehicle references and specifications draw on [Six Explorer](https://six.mics.dev/vehicles) and [GTABase](https://www.gtabase.com/it/gta-6/veicoli/). Ratings, prices and matches are for gameplay. The texture sheets use the existing 143 JPEG and 12 PNG inputs documented in [photos.csv](photos.csv). Third-party images remain outside the code licenses.
+- Palmshift is independent of Rockstar Games, Take-Two Interactive and the upstream projects. Names and trademarks belong to their owners.
