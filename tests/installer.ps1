@@ -1,5 +1,11 @@
 param([Parameter(Mandatory=$true)][string]$Archive)
 $ErrorActionPreference='Stop'
+function Get-PalmshiftDigest([string]$LiteralPath) {
+    $stream=[IO.File]::OpenRead($LiteralPath)
+    $sha=[Security.Cryptography.SHA256]::Create()
+    try { return @{Hash=[BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','')} }
+    finally { $sha.Dispose(); $stream.Dispose() }
+}
 $root=Join-Path (Split-Path $PSScriptRoot -Parent) ("build/test-"+[guid]::NewGuid().ToString("N"))
 $testBin=Join-Path $root 'Larp/bin'
 $package=Join-Path $root 'package'
@@ -12,13 +18,13 @@ $target="$testBin/scripts/palmshift_rt.luau"
 & $install -Bin $testBin -Restore
 if(Test-Path $target){throw 'Fresh rollback failed'}
 '-- Palmshift 2.0.0-test' | Set-Content $target -Encoding ascii
-$old=(Get-FileHash $target).Hash
+$old=(Get-PalmshiftDigest $target).Hash
 $legacy="$testBin/scripts/.data/palmshift.json"
 '{"garage_42":"banshee:empty:24000:0"}' | Set-Content $legacy -Encoding ascii
-$before=(Get-FileHash $legacy).Hash
+$before=(Get-PalmshiftDigest $legacy).Hash
 & $install -Bin $testBin
 & $install -Bin $testBin
 if(!(Select-String -LiteralPath $target -SimpleMatch '["42"]="banshee:empty:24000:0"')){throw 'Import failed'}
 & $install -Bin $testBin -Restore
-if((Get-FileHash $target).Hash -ne $old -or (Get-FileHash $legacy).Hash -ne $before){throw 'Restore failed'}
+if((Get-PalmshiftDigest $target).Hash -ne $old -or (Get-PalmshiftDigest $legacy).Hash -ne $before){throw 'Restore failed'}
 'PASS installer and rollback'

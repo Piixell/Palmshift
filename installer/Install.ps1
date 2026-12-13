@@ -1,5 +1,11 @@
 param([string]$Bin="$env:USERPROFILE\Desktop\Larp\bin",[switch]$Restore)
 $ErrorActionPreference='Stop'
+function Get-PalmshiftDigest([string]$LiteralPath) {
+    $stream=[IO.File]::OpenRead($LiteralPath)
+    $sha=[Security.Cryptography.SHA256]::Create()
+    try { return @{Hash=[BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','')} }
+    finally { $sha.Dispose(); $stream.Dispose() }
+}
 function Assert-GameClosed {
     if(Get-Process -Name larp,larp-avx2,larp-v3,game_scarlett_master -ErrorAction SilentlyContinue){throw 'Close GTA and LARP first.'}
 }
@@ -12,14 +18,14 @@ $data=Join-Path $scripts '.data'
 $utf8=New-Object System.Text.UTF8Encoding($false)
 function Copy-Checked($From,$To){
     Copy-Item -LiteralPath $From -Destination $To
-    if((Get-FileHash -LiteralPath $From).Hash -ne (Get-FileHash -LiteralPath $To).Hash){throw "Verification failed $To"}
+    if((Get-PalmshiftDigest -LiteralPath $From).Hash -ne (Get-PalmshiftDigest -LiteralPath $To).Hash){throw "Verification failed $To"}
 }
 if($Restore){
     $record=Join-Path $backRoot 'active.txt'
     $id=([IO.File]::ReadAllText($record)).Trim()
     if($id -notmatch '^[0-9-]+$'){throw 'Invalid backup'}
     $backup=Join-Path $backRoot $id
-    if((Get-FileHash -LiteralPath $dest).Hash -ne [IO.File]::ReadAllText("$backup/installed.sha256")){throw 'Installed script changed. Check the backup.'}
+    if((Get-PalmshiftDigest -LiteralPath $dest).Hash -ne [IO.File]::ReadAllText("$backup/installed.sha256")){throw 'Installed script changed. Check the backup.'}
     if(Test-Path -LiteralPath "$backup/palmshift_rt.luau"){
         Copy-Checked "$backup/palmshift_rt.luau" $dest
     }else{
@@ -66,8 +72,8 @@ if(Test-Path -LiteralPath $dest){
 }
 $files=@('palmshift_rt.png')+@(0..6 | ForEach-Object {"palmshift_photos/cars$_.png"})
 foreach($file in $files){
-    $hash=(Get-FileHash -LiteralPath "$source/$file").Hash
-    if((Test-Path -LiteralPath "$scripts/$file") -and (Get-FileHash -LiteralPath "$scripts/$file").Hash -ne $hash){throw "Conflicting local resource $file"}
+    $hash=(Get-PalmshiftDigest -LiteralPath "$source/$file").Hash
+    if((Test-Path -LiteralPath "$scripts/$file") -and (Get-PalmshiftDigest -LiteralPath "$scripts/$file").Hash -ne $hash){throw "Conflicting local resource $file"}
 }
 $id=Get-Date -Format 'yyyyMMdd-HHmmss-fff'
 $backup=Join-Path $backRoot $id
@@ -88,8 +94,8 @@ Assert-GameClosed
 if(Test-Path -LiteralPath $dest){
     [IO.File]::Replace($stage,$dest,"$backup/replaced.bak")
 }else{[IO.File]::Move($stage,$dest)}
-$hash=(Get-FileHash -LiteralPath $dest).Hash
-if($hash -ne (Get-FileHash -LiteralPath "$backup/release.luau.bak").Hash){throw 'Final verification failed'}
+$hash=(Get-PalmshiftDigest -LiteralPath $dest).Hash
+if($hash -ne (Get-PalmshiftDigest -LiteralPath "$backup/release.luau.bak").Hash){throw 'Final verification failed'}
 [IO.File]::WriteAllText("$backup/installed.sha256",$hash,$utf8)
 [IO.File]::WriteAllText("$backRoot/active.txt",$id,$utf8)
 Write-Output "Installed @VERSION@ | $code | $hash | backup $backup"
