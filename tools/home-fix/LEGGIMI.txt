@@ -1,0 +1,8 @@
+Palmshift 1.4 RC1 - correzione home per Larp
+Chiudi GTA, Palmshift e Ignition. Esegui Correggi-Palmshift.cmd e riapri Ignition.
+La correzione controlla le impronte della versione installata e aggiorna solo bin/larp.exe.
+Usa la build x64 di Palmshift 1.4 gia verificata in bin/larp-v3.exe.
+La copia originale resta in Desktop/Larp/Palmshift-Home-1.4.original.bak.
+Controlla sulla home che Impostazioni sia seguita da Palmshift. Apri BuckMe e torna indietro.
+Se vuoi annullare la correzione, chiudi il gioco e avvia Ripristina-Home.cmd dalla stessa cartella.
+Prima di ripristinare tutta la 1.3, annulla questa correzione.
