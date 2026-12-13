@@ -1,9 +1,54 @@
 using System;
 using System.Drawing.Imaging;
+using System.IO;
 partial class Palmshift
 {
+    static void CheckNativeLaunches()
+    {
+        string original = profile;
+        Stream originalOutput = output;
+        profile = Path.GetTempFileName();
+        try
+        {
+            var app = new Palmshift();
+            using (var stream = new MemoryStream())
+            {
+                output = stream;
+                Action<string, bool, int> poll = delegate(string json, bool snapshot, int expected)
+                {
+                    File.WriteAllText(profile, json);
+                    app.CheckLaunch(snapshot);
+                    if (stream.Length != expected || Array.Exists(stream.ToArray(), b => b != 3))
+                        throw new Exception("Unexpected native launch count for " + json);
+                };
+                poll(@"{""palmshift_epoch"":4,""palmshift_launch"":""4-9""}", true, 0);
+                poll(@"{""palmshift_epoch"":5,""palmshift_launch"":""4-10""}", false, 0);
+                poll(@"{""palmshift_launch"":""5-0""}", false, 0);
+                poll(@"{""palmshift_launch"":""5-1""}", false, 1);
+                poll(@"{""palmshift_launch"":""5-1""}", false, 1);
+                // Close with an extra event written during the open session.
+                poll(@"{""palmshift_launch"":""5-2""}", true, 1);
+                poll(@"{""palmshift_launch"":""5-1""}", false, 1);
+                poll(@"{""palmshift_launch"":""5-2""}", false, 1);
+                poll(@"{""palmshift_launch"":""5-3""}", false, 2);
+                poll("{", true, 2);
+                poll(@"{""palmshift_launch"":""broken""}", false, 2);
+                poll(@"{""palmshift_launch"":""5-4""}", false, 2);
+                poll(@"{""palmshift_launch"":""6-1""}", false, 3);
+                poll(@"{""palmshift_launch"":""5-5""}", false, 3);
+            }
+        }
+        finally
+        {
+            string temp = profile;
+            profile = original;
+            output = originalOutput;
+            File.Delete(temp);
+        }
+    }
     static void RunTests(Palmshift m)
     {
+        CheckNativeLaunches();
         for (int i = 0; i < ids.Length; i++)
         {
             var photo = GetPhoto(i);
