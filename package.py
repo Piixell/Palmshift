@@ -19,9 +19,9 @@ FILES = (
     "docs/upgrade.md",
     "docs/bank.md",
     "docs/localization.md",
-    "docs/catalog.png",
-    "docs/details.png",
-    "docs/filters.png",
+    "docs/screenshots/catalog.png",
+    "docs/screenshots/italirsx.png",
+    "docs/screenshots/garage.png",
 )
 
 
