@@ -9,7 +9,8 @@ function Get-PalmshiftDigest([string]$LiteralPath) {
 $root=Join-Path (Split-Path $PSScriptRoot -Parent) ("build/test-"+[guid]::NewGuid().ToString("N"))
 $testBin=Join-Path $root 'Larp/bin'
 $package=Join-Path $root 'package'
-Expand-Archive -LiteralPath $Archive -DestinationPath $package
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+[IO.Compression.ZipFile]::ExtractToDirectory($Archive, $package)
 foreach($folder in 'plugins','scripts/lib','scripts/.data'){New-Item -ItemType Directory -Force -Path "$testBin/$folder" | Out-Null}
 foreach($file in 'vise_core.dll','plugins/vise-luau.asi','scripts/lib/ui_kit_draw.luau','scripts/lib/ui_kit_font.luau','scripts/lib/ui_kit_atlas.png','scripts/lib/vehicle_helpers.luau','scripts/lib/world_nav.luau'){New-Item -ItemType File -Path "$testBin/$file" | Out-Null}
 $install="$package/Install.ps1"
