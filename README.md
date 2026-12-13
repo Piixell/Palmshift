@@ -1,8 +1,14 @@
 # Palmshift
 
+[![Windows build](https://github.com/Piixell/Palmshift/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/Piixell/Palmshift/actions/workflows/windows.yml)
+![Version](https://img.shields.io/badge/version-1.4.0--rc.1-2563eb)
+![Platform](https://img.shields.io/badge/platform-Windows_x64-0078D4)
+![VISE](https://img.shields.io/badge/VISE-0.5.0-087E75)
+[![License](https://img.shields.io/badge/license-MIT-15803d)](LICENSE)
+
 **A car marketplace in the palm of your hand.** Browse 155 vehicles, save favorites and manage a two-car garage from the in-game iFruit screen.
 
-Windows x64 Â· VISE 0.5.0 Â· DILIH 1.4 Â· English · Italiano · Español · Français · Deutsch Â· 1.4.0-rc.1
+DILIH 1.4 · English · Italiano · Español · Français · Deutsch
 
 <p>
   <img src="docs/catalog.png" width="30%" alt="Six vehicles in the Palmshift catalog">
@@ -15,9 +21,38 @@ These screenshots come from the offline preview. The public build draws vehicle 
 > **Compatibility**
 > In-game use requires the Palmshift 1.4 native-home renderer for DILIH. Stock VISE alone cannot draw this interface. The offline preview runs without a game installation. See [renderer setup](docs/renderer.md) before installing.
 
+## Languages and tools
+
+| Technology | Role | Location |
+| --- | --- | --- |
+| C# / .NET Framework 4.8 | iFruit interface, catalog, photos and input | `src/app/` |
+| C++17 | Native ASI plugin that connects VISE to the UI helper | `src/plugin/` |
+| Luau | Purchases, bank transactions, garage and delivery | `src/scripts/palmshift.luau` |
+| Python | Packaging, integration tests and renderer preparation | `package.py`, `tests/`, `tools/` |
+| Lua 5.3 | Offline gameplay tests | `tests/test.lua` |
+| Windows Batch | Build and test automation | `build.cmd` |
+| JSON | Five translation packs | `locales/` |
+| GitHub Actions | Windows builds and downloadable ZIPs | `.github/workflows/windows.yml` |
+
+## Build from source
+
+Use Windows x64, Visual Studio 2022 Build Tools with **Desktop development with C++** (MSVC x64 and Windows SDK), and .NET Framework 4.8. For packaging, also install Python 3.10 or later. The build and offline tests run without the game.
+
+1. Download **Code → Download ZIP** and extract it, or clone the repository with a Git client that supports SHA-256 repositories.
+2. Open PowerShell in the folder containing `build.cmd` and run the following command.
+
+   ```powershell
+   .\build.cmd
+   ```
+
+3. Look for `PASS catalog, filters, favorites and garage`. The runtime files are in `build/bin/`.
+4. To rebuild, run tests and produce `dist/Palmshift-1.4.0-rc.1-win64.zip` in one step, run `python package.py`. The script prints the ZIP's SHA-256 checksum.
+
+For a prebuilt package, sign in to GitHub, open [Windows build](https://github.com/Piixell/Palmshift/actions/workflows/windows.yml), choose a successful run on `main` and download the Windows ZIP under **Artifacts**. The source ZIP and the runtime ZIP have different contents.
+
 ## Try it offline
 
-On Windows with Visual Studio 2022 C++ Build Tools, the Windows SDK and .NET Framework 4.8, run **build.cmd** from the project root. It builds the plugin and runs the native and UI tests. Open **build/bin/plugins/Palmshift/Palmshift.exe** directly for a simulated garage. Use arrow keys, Enter, Esc and X. Preview purchases do not change game data.
+Open **build/bin/plugins/Palmshift/Palmshift.exe** directly for a simulated garage. Use arrow keys, Enter, Esc and X. Preview purchases do not change game data.
 
 ## Why does this build have an executable?
 
@@ -47,7 +82,7 @@ If upgrading, follow [the migration guide](docs/upgrade.md) before first launch.
 
 ### Duplicate home icons on older installations
 
-If the launcher can select both larp.exe and larp-v3.exe, check that **both** use the native-home renderer. A legacy renderer can paint the old MOTORI label over Settings. The [Windows repair tool](tools/home-fix/) only supports the exact legacy and replacement file hashes from the original test installation under Desktop/Larp. It backs up the standard executable and refuses unknown builds. For other installations, build matching renderers using the [renderer guide](docs/renderer.md).
+If the launcher can select both larp.exe and larp-v3.exe, check that **both** use the native-home renderer. A legacy renderer can paint the old MOTORI label over Settings. The [Windows repair tool](https://github.com/Piixell/Palmshift/tree/main/tools/home-fix) only supports the exact legacy and replacement file hashes from the original test installation under Desktop/Larp. It backs up the standard executable and refuses unknown builds. For other installations, build matching renderers using the [renderer guide](docs/renderer.md).
 
 ## Local photos
 
@@ -56,9 +91,8 @@ Place your own JPEG or PNG files in **bin/palmshift/photos/**, named by vehicle 
 ## Development
 
 - src/plugin registers the helper path with VISE and restores the previous environment on shutdown.
-- src/app draws a 512 Ã— 1024 RGBA surface and handles input. The image cache holds up to 16 decoded photos.
+- src/app draws a 512 × 1024 RGBA surface and handles input. The image cache holds up to 16 decoded photos.
 - src/scripts handles purchases, sales, storage and delivery. Keep its prices in sync with Catalog.cs.
 - tests includes a mock ABI host and a simulated game. Run **python tests/integration.py PATH_TO_LUA53_DLL** with 64-bit Python 3.11+ and a 64-bit Lua 5.3 shared library for the optional pipe and garage suite.
-- Run **python package.py** with Python 3.10+ to rebuild, test and package the runtime files, language packs and icon with notices and instructions in dist.
 
 This is an unofficial fan project. Review [third-party notices](NOTICE.md) before redistribution. The release candidate has been tested offline. Live gameplay on this exact build still needs verification.
