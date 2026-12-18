@@ -56,6 +56,7 @@ local function stop(reason)
         if not ok then log("cleanup pending: "..tostring(err)) end
     end
 end
+-- INVENTORY
 -- MARKET
 -- VIEWS
 local BLOCK = {
@@ -111,9 +112,26 @@ local function render(dt)
 end
 local function tick(dt)
     if not N.available() then
+        if registration then endRegistration("review") end
+
+        table.clear(watched)
+        lastSample=nil
         if job then releaseModel() end
         if active then stop("game unavailable") end
         return
+    end
+    if registration then
+        local ok,err=pcall(updateRegistration,dt)
+        if not ok then log(tostring(err)) endRegistration("review") end
+    end
+    flushStorage()
+    if vise.input.just_pressed(0x79) and not job then
+        local ok,result=pcall(inspectStorage,N,true)
+        log("storage check | "..(if ok then result else "unavailable: "..tostring(result)))
+    end
+    if vise.input.just_pressed(0x77) then
+        local ok,err=pcall(inspectCurrent)
+        if not ok then log("ownership comparison failed: "..tostring(err)) end
     end
     if job then
         local ok,err=pcall(deliver,dt)
@@ -138,6 +156,7 @@ local function tick(dt)
         return
     end
     if not active and release<=0 and type(count)=="number" and count>0 then
+        fleet=nil
         active,age,warm=true,0,0
         loadPreferences() sync()
         pos=1 grid()

@@ -16,16 +16,35 @@ foreach($file in 'vise_core.dll','plugins/vise-luau.asi','scripts/lib/ui_kit_dra
 $install="$package/Install.ps1"
 $target="$testBin/scripts/palmshift_rt.luau"
 & $install -Bin $testBin
+if(!(Test-Path "$testBin/plugins/PalmshiftInventory.asi")){throw "Missing plugin"}
+if(!(Test-Path "$testBin/scripts/palmshift_photos/bikes_gtabase.png")){throw 'Missing bikes'}
 & $install -Bin $testBin -Restore
+if(Test-Path "$testBin/plugins/PalmshiftInventory.asi"){throw "Plugin rollback failed"}
 if(Test-Path $target){throw 'Fresh rollback failed'}
-'-- Palmshift 2.0.0-test' | Set-Content $target -Encoding ascii
+'-- Palmshift 2.0.0-dev.4 | test' | Set-Content $target -Encoding ascii
 $old=(Get-PalmshiftDigest $target).Hash
 $legacy="$testBin/scripts/.data/palmshift.json"
 '{"garage_42":"banshee:empty:24000:0"}' | Set-Content $legacy -Encoding ascii
 $before=(Get-PalmshiftDigest $legacy).Hash
+$prior=Join-Path (Split-Path $Archive -Parent) 'Palmshift-2.0.0-dev.4-win64.zip'
+if(Test-Path $prior){
+    $dev4=[IO.Compression.ZipFile]::OpenRead($prior)
+    try{[IO.Compression.ZipFileExtensions]::ExtractToFile($dev4.GetEntry('bin/plugins/PalmshiftInventory.asi'),"$testBin/plugins/PalmshiftInventory.asi")}finally{$dev4.Dispose()}
+}
 & $install -Bin $testBin
+if((Get-PalmshiftDigest "$testBin/plugins/PalmshiftInventory.asi").Hash -ne (Get-PalmshiftDigest "$package/bin/plugins/PalmshiftInventory.asi").Hash){throw "Wrong plugin"}
 & $install -Bin $testBin
 if(!(Select-String -LiteralPath $target -SimpleMatch '["42"]="banshee:empty:24000:0"')){throw 'Import failed'}
 & $install -Bin $testBin -Restore
 if((Get-PalmshiftDigest $target).Hash -ne $old -or (Get-PalmshiftDigest $legacy).Hash -ne $before){throw 'Restore failed'}
+if((Test-Path $prior) -and !(Test-Path "$testBin/plugins/PalmshiftInventory.asi")){throw 'V4 plugin restore failed'}
+$flat=Join-Path $root 'Whiskey'
+Copy-Item -LiteralPath $testBin -Destination $flat -Recurse
+$flatTarget="$flat/scripts/palmshift_rt.luau"
+'-- Palmshift 0.1.2-dev.2 | test' | Set-Content $flatTarget -Encoding ascii
+$beforeFlat=(Get-PalmshiftDigest $flatTarget).Hash
+& $install -Bin $flat
+if(!(Test-Path "$flat/Backup-Palmshift-RT-Public/active.txt")){throw 'Missing Whiskey backup'}
+& $install -Bin $flat -Restore
+if((Get-PalmshiftDigest $flatTarget).Hash -ne $beforeFlat){throw 'Whiskey restore failed'}
 'PASS installer and rollback'

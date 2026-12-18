@@ -19,3 +19,20 @@ for($j=0;$j -lt $ids.Count;$j+=25){
  $canvas.Save("$($out.FullName)/cars$($j/25).png",[Drawing.Imaging.ImageFormat]::Png)
  $canvas.Dispose()
 }
+# Keep the original car sheets stable across upgrades. Bikes have their own 3x3 sheet.
+$models=Get-Content "$root/src/app/Motorcycles.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+if($models.Count -ne 9){throw "Unexpected motorcycle count"}
+$canvas=[Drawing.Bitmap]::new(1536,864)
+$g=[Drawing.Graphics]::FromImage($canvas)
+try {
+ $g.InterpolationMode=[Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+ for($i=0;$i -lt 9;$i++){
+  $model=$models[$i][4]
+  $photo=[Drawing.Image]::FromFile("$root/assets/photos/$model.jpg")
+  try {
+   if($photo.Width*9 -ne $photo.Height*16){throw "Unexpected aspect ratio for $model"}
+   $g.DrawImage($photo,[Drawing.Rectangle]::new(($i%3)*512,[math]::Floor($i/3)*288,512,288))
+  } finally {$photo.Dispose()}
+ }
+ $canvas.Save("$($out.FullName)/bikes_gtabase.png",[Drawing.Imaging.ImageFormat]::Png)
+} finally {$g.Dispose();$canvas.Dispose()}

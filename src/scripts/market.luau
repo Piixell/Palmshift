@@ -1,5 +1,5 @@
 local cash,garage,stars=0,{0,0},{}
-local categories={"all","sports","super","suv","muscle","sedans","coupes","compact","pickup","vans","offroad","classic"}
+local categories={"all","sports","super","suv","muscle","sedans","coupes","compact","pickup","vans","offroad","classic","moto"}
 local brands,byId={},{}
 for i,c in cars do
     byId[c[5]]=i
@@ -10,6 +10,12 @@ table.insert(brands,1,"All")
 local list,group,brand,order,fav,budget,query={},1,1,1,false,false,""
 local mode,pos,focus,row,car,slot,msg,origin="grid",1,0,1,1,1,"","grid"
 -- LOCALE
+local function money(v)
+    local n=tostring(math.abs(v))
+    local sep=if T("name")=="English" then "," else "."
+    for i=#n-3,1,-3 do n=n:sub(1,i)..sep..n:sub(i+1) end
+    return (if v<0 then "-$" else "$")..n
+end
 -- BANK
 local function rebuild()
     table.clear(list)
@@ -45,6 +51,19 @@ local function openCar(i,from)
 end
 local function owned() return table.find(garage,car) end
 -- DELIVERY
+local fleet
+-- REGISTRATION
+local function openFleet()
+    fleet=nil
+    go("fleet")
+    if job then msg=T("busy") return end
+    local ok,summary,snapshot=pcall(inspectStorage,N)
+    log("garage | "..tostring(summary))
+    if ok and snapshot and identity()==owner and owner==string.format("%.0f",snapshot.inventory):gsub("^-","n") then
+        fleet=snapshot
+    else msg=T("noFleet") end
+end
+
 local function wrap(n,step,total) return (n-1+step)%total+1 end
 local function filter(d)
     if row==1 then group=wrap(group,d,#labels)
@@ -61,8 +80,9 @@ local function filter(d)
     pos=1 rebuild()
 end
 local function transact()
-    if job and not job.sent then msg=T("busy") return end
-    local ok,reason=pcall(commit,mode)
+    if job and not job.handle then msg=T("busy") return end
+
+    local ok,reason=pcall(commitLocal,mode)
     if not ok or reason then
         sync() grid()
         msg=T(if ok then reason else "review")
@@ -77,6 +97,7 @@ local function refreshAccount(dt)
     if not changed and refresh>0 then return false end
     local before,raw,problem=cash,rawState,issue
     sync()
+    if changed then fleet=nil end
     if changed or raw~=rawState or problem~=issue or (cash~=before and (mode=="buy" or mode=="sell")) then
         grid() msg=T(issue or "changed") return true
     end
@@ -92,6 +113,40 @@ local function input()
     local yes=press(13,"A")
     local dx=if press(37,"DPAD_LEFT") then -1 elseif press(39,"DPAD_RIGHT") then 1 else 0
     local dy=if press(38,"DPAD_UP") then -1 elseif press(40,"DPAD_DOWN") then 1 else 0
+    if registration and registration.sent then return end
+    if mode=="nativeBuy" or mode=="nativeSell" then
+        local r=registration
+        if not r then grid() return end
+        if back or (yes and row==2) or (dx~=0 and not r.sale) then
+            registration=nil
+            if r.sale then go("registered",r.returnRow)
+            elseif dx~=0 then go("slots",table.find(garage,0) or 3) else go("details") end
+        elseif dy~=0 then row=wrap(row,dy,2)
+        elseif yes then
+            local ok,err=pcall(if r.sale then confirmSale else confirmRegistration,r)
+            if not ok then log(tostring(err)) endRegistration("review") end
+        end
+        return
+    elseif mode=="slots" and dx~=0 and not back then
+        previewRegistration()
+        return
+    elseif mode=="registered" then
+        local v=fleet.entries[row]
+        if back then go("fleet",row)
+        elseif dy~=0 and not saleBlock(v) then saleFocus=not saleFocus msg=""
+        elseif press(88,"X") or (yes and saleFocus) then startSale(v)
+        elseif yes then go("fleet",row) end
+        return
+    elseif mode=="fleet" then
+        if back then grid()
+        elseif dx~=0 then go("garage")
+        elseif press(88,"X") then openFleet()
+        elseif fleet and #fleet.entries>0 then
+            if dy~=0 then row=wrap(row,dy,#fleet.entries) end
+            if yes then saleFocus=not saleBlock(fleet.entries[row]) go("registered",row) end
+        end
+        return
+    elseif mode=="garage" and dx~=0 and not back then openFleet() return end
     if mode=="search" then
         if yes or vise.input.just_pressed(27) then go("filters",6)
         elseif back then
@@ -117,13 +172,13 @@ local function input()
         return
     end
     if mode=="grid" then
-        if press(88,"X") then go("garage") return end
+        if press(88,"X") then openFleet() return end
         if focus==-1 then
             if yes then go("filters")
             elseif dx~=0 then group=wrap(group,dx,#labels) pos=1 rebuild()
             elseif dy==1 then focus=if #list>0 then 0 else 1 end
         elseif focus==1 then
-            if yes then go("garage")
+            if yes then openFleet()
             elseif dy==-1 then focus=if #list>0 then 0 else -1 end
         elseif yes then openCar(list[pos],"grid")
         elseif dx~=0 then pos=wrap(pos,dx,#list)
@@ -135,6 +190,7 @@ local function input()
         end
         return
     end
+    if mode=="details" and dx~=0 and not owned() then go("slots",table.find(garage,0) or 3) return end
     if mode=="details" and press(88,"X") then toggleStar() return end
     if mode=="purchased" or mode=="receipt" then
         if mode=="purchased" and dy~=0 then row=wrap(row,dy,2) end
@@ -157,8 +213,7 @@ local function input()
                 toggleStar()
             elseif issue then msg=T(issue)
             elseif cash<cars[car][4] then msg=T("funds")
-            elseif not table.find(garage,0) then msg=T("full")
-            else go("slots",table.find(garage,0)) end
+            else previewRegistration() end
         elseif mode=="slots" then
             if row==3 then go("details")
             elseif garage[row]~=0 then msg=T("owned")

@@ -1,29 +1,34 @@
-# Palmshift 0.1.1
+# Palmshift 2.0 Beta
 
-[![Windows build](https://github.com/Piixell/Palmshift/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/Piixell/Palmshift/actions/workflows/windows.yml)
-[![Version](https://img.shields.io/badge/version-0.1.1-087E75)](https://github.com/Piixell/Palmshift/releases/tag/v0.1.1)
+[Download the beta](https://github.com/Piixell/Palmshift/releases/tag/v2.0.0-beta.1) | [Stable v0.1.1](https://github.com/Piixell/Palmshift/releases/tag/v0.1.1)
 
-Browse 155 cars, compare performance and manage a two-car garage on the iFruit phone in GTA VI story mode. Palmshift 0.1.1 draws the marketplace directly on the phone in the character's hand using the game's own graphics functions.
+This experimental Windows build for GTA VI story mode adds the original vehicle garage to Palmshift on the iFruit phone. It targets DILIH 1.4.1 with VISE 0.5.2 and game profile 1.0.2.1.
 
-**[Download the Windows x64 package](https://github.com/Piixell/Palmshift/releases/download/v0.1.1/Palmshift-0.1.1-win64.zip)** · [Release notes](docs/releases/0.1.1.md) · [Upgrade guide](docs/upgrade.md)
+**Back up your saves before testing.** Purchases and sales affect your in-game inventory and BuckMe balance. Autosaves can make changes permanent. Restoring the previous mod version does not undo a transaction.
 
-## What changed since 0.1.0
+## Changes since v0.1.1
 
-- **One Luau app.** The previous Windows companion, Palmshift ASI and custom LARP renderer have been replaced by a VISE script. The installer leaves game and host executables untouched.
-- **Photos on the phone.** The build packs 155 vehicle images into seven texture sheets. Each card samples its own region. A simple vehicle illustration covers a missing sheet.
-- **Compare cars.** Sort by speed, acceleration, handling or braking as well as name and price. Filter by category, make, favorites or available bank balance.
-- **See what you paid.** The receipt shows the amount, garage location and remaining balance. Request delivery from the receipt or return to the catalog.
-- **Keep your garage.** Palmshift reads compatible legacy records by inventory ID, preserves paid amounts and assigns zero resale credit to imported demo cars. A pending payment blocks further transactions for that garage.
+- Browse 155 cars and 9 motorcycles with photos.
+- View active and parked vehicles in the original garage. Each entry has its own ID, including duplicate models.
+- Choose Buy and Register to request an available standard garage space. Once registered, request delivery in Scooter Bros.
+- Open an eligible parked vehicle and select Resell to review the credit before confirming. The credit is 100% of the current catalog price. Empty the trunk first.
+- Press F10 to log garage and vehicle details for troubleshooting.
 
-## Install
+The original garage uses a Luau script and the PalmshiftInventory.asi VISE plugin. The legacy two-slot Palmshift garage remains available separately.
 
-Use Windows x64, GTA VI Xbox Series build 1.0.2.1 in story mode, a compatible LARP host (development testing used DILIH 1.4.1) and VISE 0.5.0 with Luau, UI Kit, vehicle helpers and world navigation. The host, VISE and game files are separate downloads.
+## Installation
 
-1. Close the game and launcher. Back up your story save and the matching `bin/scripts/.data` folder together. If upgrading, [retire the previous app first](docs/upgrade.md).
-2. Extract **Palmshift-0.1.1-win64.zip**. Run `Install.cmd` for the default Desktop/Larp location. For another location, run `Install.cmd -Bin "D:\Larp\bin"`.
-3. Start story mode, choose the intended character and select **Palmshift RT** on iFruit. Check that the balance matches BuckMe before buying anything.
+Download `Palmshift-2.0.0-beta.1-win64.zip` from the release assets. Close GTA and the launcher, extract the archive and run `Install.cmd`. The default target is Desktop/Larp/bin. Use `Restore.cmd` to roll back the mod.
 
-**Confirmed purchases spend in-game bank funds.** Use a separate test save for the first purchase and resale. Check [bank verification and recovery](docs/bank.md) before restoring an older save.
+## Test status
+
+Scooter Bros successfully delivered a Double-T after a manual save repair in dev.8. The automated purchase process introduced in dev.9 still needs an end-to-end in-game test, including delivery and a reload. It creates a temporary vehicle to capture its configuration. If identification fails, that vehicle may remain in the world.
+
+This beta fixes a filter that blocked a parked Banshee and adds a visible Resell button or a reason for ineligibility. The Banshee preview and cancellation, simulated sale and credit, installation and rollback passed offline tests. In-game sale and credit still need confirmation.
+
+## Feedback
+
+Please include your build, model, garage, and relevant PalmshiftRT lines from vise.log before and after the operation. If the balance or inventory looks wrong, stop and check both before trying again. Do not upload personal save files.
 
 ## Controls
 
@@ -36,17 +41,17 @@ Use Windows x64, GTA VI Xbox Series build 1.0.2.1 in story mode, a compatible LA
 | Toggle favorite in details | X | X |
 | Open filters from the first row | Up, then A | Up, then Enter |
 
-Use the last filter row to choose English, Italian, Spanish, French, German or the Windows language detected at installation. In search, type directly or use the D-pad and X to add a character. Stand on foot on level ground with six clear meters ahead before requesting delivery.
+Use the last filter row to choose English, Italian, Spanish, French, German or the Windows language detected at installation. In search, type directly or use the D-pad and X to add a character. For legacy local delivery, stand on foot on level ground with six clear meters ahead before requesting delivery.
 
 ## How it works
 
-The script registers the icon with VISE, identifies the handset, and draws three frames into a 690 × 1206 render target before assigning it to the phone. The game places the image on the moving model. Palmshift restores the HUD target after drawing and requests the original phone display on close. It uses no screen-space overlay fallback. See [rendering and diagnostics](docs/renderer.md).
+The script registers the icon with VISE, identifies the handset, and draws three frames into a 690 Ã— 1206 render target before assigning it to the phone. The game places the image on the moving model. Palmshift restores the HUD target after drawing and requests the original phone display on close. It uses no screen-space overlay fallback. See [rendering and diagnostics](docs/renderer.md).
 
 ## Build from source
 
-Use the [tagged source](https://github.com/Piixell/Palmshift/tree/v0.1.1) on Windows with Python 3.11+, Windows PowerShell and the .NET Framework 4.x compiler. Run `python package.py` from the repository root. The first run downloads checksum-pinned Luau tools and VISE test inputs. No installed copy of the game is read.
+Use the full workspace checkout on Windows with Python 3.11+, Windows PowerShell, the .NET Framework 4.x compiler and MSVC x64 (Visual Studio Build Tools). Run `python package.py` from the repository root. The first run downloads checksum-pinned Luau tools and VISE test inputs. Set VISE_BIN to test against your own native profile and UI kit.
 
-The build assembles the Luau modules and [translations](docs/localization.md), generates the icon and texture sheets, compiles the script for validation, runs simulated gameplay tests and checks the ZIP. GitHub Actions repeats the build from the release tag. The Windows ZIP includes readable Luau and source modules. The tagged repository also contains the original photo inputs.
+The build assembles the Luau modules and [translations](docs/localization.md), generates the icon and texture sheets, compiles the script for validation, runs simulated gameplay tests and checks the ZIP. The Windows ZIP includes readable Luau and source modules. The workspace also contains the original photo inputs.
 
 ## Credits and licensing
 

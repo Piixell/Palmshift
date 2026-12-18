@@ -1,0 +1,110 @@
+[
+  [
+    "Manchez",
+    "Maibatsu",
+    "moto",
+    8500,
+    "manchez",
+    "220 kg   /   6 gears   /   2.87 s",
+    100,
+    94,
+    99,
+    99
+  ],
+  [
+    "Sanchez",
+    "Maibatsu",
+    "moto",
+    7500,
+    "sanchez",
+    "210 kg   /   6 gears   /   2.8 s",
+    99,
+    95,
+    100,
+    100
+  ],
+  [
+    "'72 Cliffhanger",
+    "Western",
+    "moto",
+    12000,
+    "cliffhanger",
+    "350 kg   /   4 gears   /   2.87 s",
+    100,
+    94,
+    99,
+    99
+  ],
+  [
+    "Carbon RS",
+    "Nagasaki",
+    "moto",
+    18000,
+    "carbonrs",
+    "265 kg   /   6 gears",
+    15,
+    16,
+    16,
+    41
+  ],
+  [
+    "'03 Double-T",
+    "Dinka",
+    "moto",
+    14500,
+    "double",
+    "280 kg   /   5 gears",
+    16,
+    17,
+    15,
+    41
+  ],
+  [
+    "Esskey",
+    "Principe",
+    "moto",
+    9500,
+    "esskey",
+    "",
+    -1,
+    -1,
+    -1,
+    -1
+  ],
+  [
+    "FCR 1000",
+    "Übermacht",
+    "moto",
+    13500,
+    "fcr",
+    "230 kg   /   6 gears",
+    14,
+    17,
+    14,
+    41
+  ],
+  [
+    "Avarus",
+    "LCC",
+    "moto",
+    11500,
+    "avarus",
+    "380 kg   /   3 gears",
+    23,
+    23,
+    23,
+    41
+  ],
+  [
+    "Zombie Bobber",
+    "Western",
+    "moto",
+    15500,
+    "zombieb",
+    "295 kg   /   6 gears",
+    29,
+    29,
+    27,
+    41
+  ]
+]
