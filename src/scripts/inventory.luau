@@ -14,6 +14,7 @@ local function readSetup(n,id,r)
     if r.garage>0 and field(12)~=r.slot then return end
     return {serial=field(20),key=field(32),bits=field(36),property=field(40),preset=field(48)}
 end
+local towerId,towerLoaded=0x7647a500,false
 local storageQueue,storageIndex,sampleId={},1,0
 local function flushStorage()
     for _=1,5 do
@@ -87,8 +88,9 @@ local function inspectStorage(n,diagnostic)
     local calls,active,parked,garageCount,matched=0,0,0,0,0
     local limited=false
     local function visit(parent,source,depth,parentItem,parentSlot,property)
-        for i=0,31 do
-            if calls>=192 then limited=true return end
+        local tower=source and source~="deposito" and locations[garageCount].tower
+        for i=0,(if tower then #baySlots else 31) do
+            if calls>=192+(if towerLoaded then #baySlots else 0) then limited=true return end
             calls+=1
             local out=buffer.create(256)
             if not n.call("INVENTORY::_INVENTORY_GET_INVENTORY_ITEM_CHILD","i32,buf,u32,buf->b",id,parent,i,out) then return end
@@ -102,8 +104,10 @@ local function inspectStorage(n,diagnostic)
             if source then
                 if source=="deposito" then active+=1 else parked+=1 end
                 if models[item] then matched+=1 end
+                local bay=if tower then table.find(baySlots,slot) else nil
+                if tower and (not bay or locations[garageCount].taken[slot]) then error("Invalid tower bay") end
                 if source~="deposito" then locations[garageCount].taken[slot]=true end
-                table.insert(entries,{parent=buffer.readstring(parent,0,16),guid=guid,model=models[item],item=item,slot=slot,ref=buffer.readu32(out,12),
+                table.insert(entries,{parent=buffer.readstring(parent,0,16),guid=guid,bay=bay,model=models[item],item=item,slot=slot,ref=buffer.readu32(out,12),
                     location=if source=="deposito" then nil else locations[garageCount],garage=if source=="deposito" then 0 else garageCount})
                 table.insert(rows,string.format("%s model=%s item=%08X slot=%08X ref=%08X",source,
                     models[item] or "?",item,slot,buffer.readu32(out,12)))
@@ -113,7 +117,8 @@ local function inspectStorage(n,diagnostic)
                 if garages[item] then
                     garageCount+=1
                     local kind=if parentSlot==0x8d67a626 then "garage" elseif parentSlot==0xbbaa729f then "outdoor" else "unknown"
-                    locations[garageCount]={guid=guid,capacity=garages[item],taken={},kind=kind,property=property,container=parentSlot}
+                    local expanded=towerLoaded and property==towerId and kind=="garage" and item==0x87d55cde
+                    locations[garageCount]={guid=guid,tower=expanded,capacity=if expanded then #baySlots else garages[item],taken={},kind=kind,property=property,container=parentSlot}
                     visit(child,"garage"..garageCount,0)
                 elseif depth>0 then visit(child,nil,depth-1,item,slot,parentItem) end
             end

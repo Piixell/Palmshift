@@ -1,6 +1,8 @@
-// Palmshift 2.0.0-beta.1. Script record layouts adapted from Leering/PandaMart
+// Palmshift 2.0.0-beta.2. Script record layouts adapted from Leering/PandaMart
 // shop.rs 1927c7ea (MIT, Copyright (c) 2026 Leering). See LICENSE-PANDA.txt.
 // No process patches. Only VISE script-thread invocations on the matched build.
+#define NOMINMAX
+#include <windows.h>
 #include "vise.h"
 #include <array>
 #include <algorithm>
@@ -16,7 +18,15 @@ using U=uint32_t;
 using Q=uint64_t;
 using Guid=std::array<U,4>;
 using Block=std::array<Q,16>;
-constexpr U slots[]={0x2255fa35,0x1142580e,0xa772847c};
+#include "GarageSlots.h"
+static_assert(std::size(slots)==118);
+constexpr U towerId=0x7647a500;
+#ifdef PALMSHIFT_TEST
+bool towerLoaded=false;
+bool viceGarage(){return towerLoaded;}
+#else
+bool viceGarage(){return GetModuleHandleW(L"ViceGarage.asi")!=nullptr;}
+#endif
 constexpr U freeCost=0x82f1e033;
 constexpr Q add=0xFE42D314AE5BFD32ULL, equip=0x14CF9C31606769B5ULL, moveItem=0x6B17F62D4AAF7658ULL;
 const vise_host_api_v1* api=nullptr;
@@ -48,7 +58,7 @@ struct State {
     Block descriptor{},places{},destinations{},request{},dataKind{},data{},equipKind{},park{},moveKind{},transfer{};
 };
 // Keep payloads alive across asynchronous requests. Never reuse a sent payload.
-State pool[64];
+State pool[256];
 size_t used=0;
 State* live=nullptr;
 State preview{};
@@ -75,8 +85,8 @@ Item get(U id,Guid guid){
     require(item.key==guid && guid[0]==0x80000000);
     return item;
 }
-template<class F> void children(U id,Guid parent,F visit){
-    for(U i=0;i<16;++i){
+template<class F> void children(U id,Guid parent,F visit,U limit=16){
+    for(U i=0;i<limit;++i){
         alignas(16) Block key{},out[2]{};
         memcpy(key.data(),parent.data(),16);
         if(!(invoke(0xD4C7C4BB3265B7A0ULL,id,key.data(),i,out)&255))return;
@@ -90,14 +100,22 @@ void garageFree(State& s){
     const auto& p=s.p;
     auto garage=get(p.inv,p.garage);
     int cap=garage.type==0xb614395b?1:garage.type==0x87d55cde?2:garage.type==0xfb904456?3:0;
-    require(std::find(slots,slots+cap,p.slot)!=slots+cap);
     auto container=get(p.inv,garage.parent);
     require(container.slot==0x8d67a626);
     auto property=get(p.inv,container.parent).type;
     require(property!=0x6b73f22b && property!=0xa5e222d4);
     require(property && (!s.property || s.property==property));
+    const bool tower=property==towerId;
+    if(tower){
+        require(garage.type==0x87d55cde && viceGarage());
+        cap=118;
+    }
+    require(std::find(slots,slots+cap,p.slot)!=slots+cap);
     s.property=property;
-    children(p.inv,p.garage,[&](Item x){require(x.slot!=p.slot);});
+    children(p.inv,p.garage,[&](Item x){
+        require(x.slot!=p.slot);
+        if(tower)require(std::find(slots,slots+cap,x.slot)!=slots+cap);
+    },tower?119:16);
 }
 bool preflight(State& s){
     const auto& p=s.p;
@@ -213,7 +231,12 @@ void VISE_CALL tick(void*,double){
     }catch(...){uncertain();}
 }
 void VISE_CALL onEvent(void*,vise_str_view_t,vise_str_view_t payload){
-    if(!payload.data || payload.len!=107)return;
+    if(!payload.data)return;
+    if(std::string_view(payload.data,payload.len)=="\"tower?\""){
+        api->emit_event(api->ctx,sv("Palmshift.Inventory9.result"),sv(viceGarage()?"\"tower118\"":"\"towerOff\""),VISE_EVENT_EMIT_DEFERRED);
+        return;
+    }
+    if(payload.len!=107)return;
     const char* a=payload.data;
     if(a[0]!='"'||a[106]!='"'||(a[1]!='P'&&a[1]!='B'))return;
     U words[13]{};
@@ -253,7 +276,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host,vise_plugin_info_v1* info){
     if(!vise_host_compatible(host)||!info||!host->invoke_native||!host->subscribe_event||
        !host->emit_event||!host->target_image||!host->register_tick)return VISE_ERR_ABI_MISMATCH;
     api=host;
-    *info={sizeof(*info),1,5,sv("PalmshiftInventory"),sv("2.0.0-beta.1"),sv("Palmshift")};
+    *info={sizeof(*info),1,5,sv("PalmshiftInventory"),sv("2.0.0-beta.2"),sv("Palmshift")};
     auto result=api->subscribe_event(api->ctx,sv("Palmshift.Inventory9.command"),onEvent,nullptr,&eventHandle);
     if(result!=VISE_OK)return result;
     result=api->register_tick(api->ctx,tick,nullptr,&tickHandle);

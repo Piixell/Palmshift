@@ -44,6 +44,7 @@ local function tabs(native)
 end
 local function locationLabel(r)
     if r.garage==0 then return T("running") end
+    if r.bay then return "Pegassi Tower #"..r.bay end
     local g=r.location
     if not g or not g.property or g.kind=="unknown" then return T("garage").." ?" end
     return T(g.kind).." "..string.format("%08X",g.property)..(if r.mismatch then " !" else "")
@@ -111,9 +112,9 @@ local function page()
         text(T("browseHint"),30,978,23,muted,347)
         text(T("page",pg+1,math.max(1,math.ceil(#list/6))),588,978,23,mint,216,true)
     elseif mode=="filters" then
-        local values={labels[group],brands[brand],orders[order],if fav then T("yes") else T("no"),if budget then T("yes") else T("no"),if query=="" then T("query") else query,nil,tostring(#list),if lang==1 then T("auto") else T("name")}
-        for j,label in {T("category"),T("make"),T("sort"),T("favorites"),T("budget"),T("search"),T("reset"),T("results"),T("language")} do
-            button(j,135+(j-1)*92,label,values[j],78)
+        local values={labels[group],brands[brand],orders[order],if fav then T("yes") else T("no"),if budget then T("yes") else T("no"),if query=="" then T("query") else query,nil,tostring(#list),if lang==1 then T("auto") else T("name"),tostring(pricePercent).."%"}
+        for j,label in {T("category"),T("make"),T("sort"),T("favorites"),T("budget"),T("search"),T("reset"),T("results"),T("language"),T("priceScale")} do
+            button(j,134+(j-1)*83,label,values[j],72)
         end
         text(T("change"),34,976,24,mint,550)
     elseif mode=="search" then
@@ -200,7 +201,7 @@ local function page()
         else
             if mode=="nativeBuy" or mode=="nativeSell" then
                 local r=registration
-                text("Garage "..hex(r.property).." / "..(if r.sale then "#"..hex(r.selected.ref) else "Scooter Bros"),34,608,26,muted,542)
+                text((if r.bay then "Pegassi Tower #"..r.bay else "Garage "..hex(r.property)).." / "..(if r.sale then "#"..hex(r.selected.ref) else "Scooter Bros"),34,608,26,muted,542)
                 button(1,696,if r.sale then T("confirmSell") else T("registerBuy"))
                 button(2,789,T("cancel"))
                 footer=if r.sale then T("selectPad") else T("testSave")

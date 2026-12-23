@@ -59,12 +59,10 @@ end
 -- INVENTORY
 -- MARKET
 -- VIEWS
-local BLOCK = {
-    0x911CB09E, 0x0DC15ADD, 0x6319DB71, 0x4403F97F, 0xB1DA5574, 0x05CA7C52,
-    0xAD7FCC5B, 0x1AF81D9E, 0xA65EBAB4, 0x65F9EC5B, 0x82A9B758, 0xDEB34313,
-    0x43DBF61F, 0x37933367, 0xC7B5340A, 0x308588E6, 0x22A3B800, 0x156F7119,
-    0xD596CFB0, 0x771D6E13, 0x7C0162C0, 0x4CF871D0,
-}
+local BLOCK={0x4CF871D0}
+for _,ids in padGroups do
+    for _,id in ids do table.insert(BLOCK,id) end
+end
 local function render(dt)
     local e=handset()
     if not e and not entity and age<1 then return end
@@ -157,12 +155,17 @@ local function tick(dt)
     end
     if not active and release<=0 and type(count)=="number" and count>0 then
         fleet=nil
+        towerLoaded=false
+        if listening then pcall(vise.events.emit,"Palmshift.Inventory9.command","tower?") end
         active,age,warm=true,0,0
         loadPreferences() sync()
         pos=1 grid()
-        log("opening")
+        local ok,backend=pcall(vise.input.pad_backend)
+        local known,kind=pcall(vise.input.pad_type)
+        log("opening pad="..tostring(if ok then backend else "?").." type="..tostring(if known then kind else "?"))
     end
     if active or release>0 then
+        if active then samplePad() end
         for _,id in BLOCK do call("PAD::DISABLE_CONTROL_ACTION","i32,u32,b->",0,id,false) end
         release=math.max(0,release-dt)
     end

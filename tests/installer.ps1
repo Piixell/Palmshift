@@ -27,6 +27,8 @@ $legacy="$testBin/scripts/.data/palmshift.json"
 '{"garage_42":"banshee:empty:24000:0"}' | Set-Content $legacy -Encoding ascii
 $before=(Get-PalmshiftDigest $legacy).Hash
 $prior=Join-Path (Split-Path $Archive -Parent) 'Palmshift-2.0.0-dev.4-win64.zip'
+$previousBeta=Join-Path $root '../Palmshift-2.0.0-beta.1-win64.zip'
+if(Test-Path $previousBeta){$prior=$previousBeta}
 if(Test-Path $prior){
     $dev4=[IO.Compression.ZipFile]::OpenRead($prior)
     try{[IO.Compression.ZipFileExtensions]::ExtractToFile($dev4.GetEntry('bin/plugins/PalmshiftInventory.asi'),"$testBin/plugins/PalmshiftInventory.asi")}finally{$dev4.Dispose()}
@@ -37,7 +39,8 @@ if((Get-PalmshiftDigest "$testBin/plugins/PalmshiftInventory.asi").Hash -ne (Get
 if(!(Select-String -LiteralPath $target -SimpleMatch '["42"]="banshee:empty:24000:0"')){throw 'Import failed'}
 & $install -Bin $testBin -Restore
 if((Get-PalmshiftDigest $target).Hash -ne $old -or (Get-PalmshiftDigest $legacy).Hash -ne $before){throw 'Restore failed'}
-if((Test-Path $prior) -and !(Test-Path "$testBin/plugins/PalmshiftInventory.asi")){throw 'V4 plugin restore failed'}
+if((Test-Path $prior) -and !(Test-Path "$testBin/plugins/PalmshiftInventory.asi")){throw 'Previous plugin restore failed'}
+if((Test-Path $previousBeta) -and (Get-PalmshiftDigest "$testBin/plugins/PalmshiftInventory.asi").Hash -ne '2C1A920232FF6C94F89950B98A2C2DE6FE07ACBF0272CFE7B468C25D7FE68A1F'){throw 'Beta 1 rollback mismatch'}
 $flat=Join-Path $root 'Whiskey'
 Copy-Item -LiteralPath $testBin -Destination $flat -Recurse
 $flatTarget="$flat/scripts/palmshift_rt.luau"

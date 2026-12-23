@@ -78,9 +78,13 @@ for bike in bikes:
 cars.extend(bikes)
 keys=[joaat("vehiclespec_"+v[4]+"_base_spec_item") for v in cars]
 assert len(set(keys))==len(cars)
+# ViceGarage src/lots.h and src/property_rules.cpp. Bay labels are one-based.
+spots=[joaat("slotid_vehicle_"+str(i)) for i in range(118)]
+assert spots[:3]==[0x2255fa35,0x1142580e,0xa772847c] and len(set(spots))==118 and spots[-1]==0x186c37c3
+(out/"GarageSlots.h").write_text("constexpr unsigned slots[]={"+",".join(hex(k)+"u" for k in spots)+"};\n")
 (out/"InventoryItems.h").write_text("constexpr unsigned items[]={"+",".join(hex(k)+"u" for k in keys)+"};\n")
 assert len({c[4] for c in cars})==len(cars)
-data='local cars={\n'+''.join('{'+json.dumps(row,ensure_ascii=False)[1:-1]+'},\n' for row in cars)+'}\n'
+data='local baySlots={'+','.join(hex(k) for k in spots)+'}\nlocal cars={\n'+''.join('{'+json.dumps(row,ensure_ascii=False)[1:-1]+'},\n' for row in cars)+'}\n'
 
 if os.getenv("VISE_BIN"):
     host = Path(os.environ["VISE_BIN"])

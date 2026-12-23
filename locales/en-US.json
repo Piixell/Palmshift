@@ -1,5 +1,6 @@
 {
   "name": "English",
+  "priceScale": "Prices",
   "language": "Language",
   "auto": "System",
   "catalog": "Catalog",

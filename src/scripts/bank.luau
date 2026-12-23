@@ -28,7 +28,14 @@ local function decode(raw)
             if not byId[id] then return end
             slots[j]=byId[id]
         end
-        if prices[j]~=0 and (slots[j]==0 or prices[j]~=cars[slots[j]][4]) then return end
+        if prices[j]~=0 then
+            if slots[j]==0 then return end
+            local known=false
+            for pct=10,500,10 do
+                if priceAt(slots[j],pct)==prices[j] then known=true break end
+            end
+            if not known then return end
+        end
     end
     return slots,prices
 end
@@ -43,6 +50,7 @@ local function toggleStar()
     else msg=T(if stars[car] then "favorites" else "removeFav") end
 end
 local function loadPreferences()
+    applyPrices(store.get("rt_price_percent"))
     local demo=store.get("market_demo_v1") or {}
     local ids=store.get("rt_stars") or ((demo.fav or "")..","..legacyFavorites)
     stars={}

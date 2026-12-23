@@ -16,6 +16,15 @@ local function money(v)
     for i=#n-3,1,-3 do n=n:sub(1,i)..sep..n:sub(i+1) end
     return (if v<0 then "-$" else "$")..n
 end
+-- Keep the shipped prices immutable so edits never compound.
+local basePrices,pricePercent={},100
+for i,c in cars do basePrices[i]=c[4] end
+local function priceAt(i,pct) return math.max(1,math.floor((basePrices[i]*pct+50)/100)) end
+local function applyPrices(pct)
+    if type(pct)~="number" or pct%10~=0 or pct<10 or pct>500 then pct=100 end
+    pricePercent=pct
+    for i,c in cars do c[4]=priceAt(i,pct) end
+end
 -- BANK
 local function rebuild()
     table.clear(list)
@@ -38,10 +47,44 @@ local function grid()
     rebuild()
     if #list==0 then focus=-1 end
 end
+-- Read game actions before the phone masks them. The action groups match
+-- VISE scripts/lib/ui_kit_game.luau, including frontend and phone bindings.
+local padGroups={
+    DPAD_UP={0x911CB09E,0x0DC15ADD,0x6319DB71},
+    DPAD_DOWN={0x4403F97F,0xB1DA5574,0x05CA7C52},
+    DPAD_LEFT={0xAD7FCC5B,0x1AF81D9E,0xA65EBAB4},
+    DPAD_RIGHT={0x65F9EC5B,0x82A9B758,0xDEB34313},
+    A={0x43DBF61F,0x37933367,0xC7B5340A},
+    B={0x308588E6,0x22A3B800,0x156F7119},
+    X={0xD596CFB0,0x771D6E13,0x7C0162C0}
+}
+local psButtons={A="CROSS",B="CIRCLE",X="SQUARE"}
+local padEdges,padHeld={},{}
+local function samplePad()
+    table.clear(padEdges)
+    for name,ids in padGroups do
+        local alias=psButtons[name]
+        local function pressed(method)
+            if not method then return false end
+            local ok,value=pcall(method,name)
+            if ok and value then return true end
+            if alias then ok,value=pcall(method,alias) end
+            return ok and value==true
+        end
+        local held=pressed(vise.input.pad_is_down)
+        local edge=pressed(vise.input.pad_just_pressed) or (held and not padHeld[name])
+        if not edge and not padHeld[name] then
+            for _,id in ids do
+                local ok,value=pcall(call,"PAD::IS_CONTROL_JUST_PRESSED","i32,u32->b",0,id)
+                if ok and value==true then edge=true break end
+            end
+        end
+        padEdges[name]=edge and not padHeld[name]
+        padHeld[name]=held
+    end
+end
 local function press(k,pad)
-    if vise.input.just_pressed(k) then return true end
-    local ok,v=pcall(vise.input.pad_just_pressed,pad)
-    return ok and v
+    return vise.input.just_pressed(k) or padEdges[pad]
 end
 local function go(m,r) mode,row,msg=m,r or 1,"" end
 local function openCar(i,from)
@@ -73,6 +116,9 @@ local function filter(d)
     elseif row==5 then budget=not budget
     elseif row==6 then go("search")
     elseif row==7 then group,brand,order,fav,budget,query=1,1,1,false,false,""
+    elseif row==10 then
+        local pct=math.clamp(pricePercent+d*10,10,500)
+        if write("rt_price_percent",pct) then applyPrices(pct) else msg=T("error") end
     elseif row==9 then
         language(wrap(lang,d,6))
         if not write("rt_language",lang) then msg=T("error") end
@@ -199,10 +245,10 @@ local function input()
         end
         return
     end
-    local count=if mode=="filters" then 9 elseif mode=="buy" or mode=="sell" or mode=="delivery" then 2 else 3
+    local count=if mode=="filters" then 10 elseif mode=="buy" or mode=="sell" or mode=="delivery" then 2 else 3
     if dy~=0 then row=wrap(row,dy,count) msg="" end
     if mode=="filters" then
-        if yes or (dx~=0 and (row<=5 or row==9)) then filter(if dx==0 then 1 else dx) end
+        if yes or (dx~=0 and (row<=5 or row>=9)) then filter(if dx==0 then 1 else dx) end
     elseif yes then
         if mode=="garage" then
             if row==3 or garage[row]==0 then grid() else openCar(garage[row],"garage") end

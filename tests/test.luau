@@ -94,6 +94,7 @@ local vise={mm3_64=function(s) return "0xAB" end,storage={get=function(k) return
     app_add=function() return 5 end,app_poll=function() local n=launch launch=0 return n end,
     app_remove=function() removed=true end}}}
 -- KIT
+local function runApplication()
 -- APP
 local function runTests()
 local testFleet,simulateInventory
@@ -162,6 +163,23 @@ do
     assert(bikeState({},true)=="partial")
     assert(bikeState({snapshot.entries[2],snapshot.entries[2]},false)=="multiple")
     previousBike=nil
+    tree[0xbad2e902]={{1,towerId}}
+    tree[3]={{5,0x87d55cde}}
+    tree[5]={}
+    tree[7]={}
+    local _,regular=inspectStorage(fake)
+    assert(regular.locations[1].capacity==2 and not nextSpot(regular))
+    eventReply("tower118")
+    for j=1,118 do tree[5][j]={j+100,55,baySlots[j]} end
+    local _,all=inspectStorage(fake)
+    assert(not all.partial and #all.entries==118 and not nextSpot(all))
+    for j,v in all.entries do assert(v.bay==j and v.slot==baySlots[j]) end
+    table.remove(tree[5],38)
+    local _,gap=inspectStorage(fake)
+    local _,_,slotId,bay=nextSpot(gap)
+    assert(bay==38 and slotId==baySlots[38])
+    eventReply("towerOff")
+    print("PASS Tower capacity, all bay IDs and first gap")
     print("PASS Double-T inventory transitions")
     print("PASS property mapping, motorcycle children and log batching")
     print("PASS 7 inventory scenarios")
@@ -179,6 +197,31 @@ end
 start()
 assert(display==23 and sprites>10 and #list==164)
 assert(mode=="grid")
+do
+    local orig=N.call
+    local action=0x65F9EC5B
+    N.call=function(name,sig,a,b,...)
+        if (reverse[name] or name)=="PAD::IS_CONTROL_JUST_PRESSED" then return b==action end
+        return orig(name,sig,a,b,...)
+    end
+    step() assert(pos==2)
+    action=0xAD7FCC5B step() assert(pos==1)
+    action=0x43DBF61F step() assert(mode=="details")
+    action=0x308588E6 step() assert(mode=="grid")
+    action=0x4403F97F step() assert(pos==3)
+    action=0x911CB09E step() assert(pos==1)
+    action=nil
+    step("CROSS") assert(mode=="details")
+    step("SQUARE") assert(stars[car])
+    step("SQUARE") assert(not stars[car])
+    step("CIRCLE") assert(mode=="grid")
+    vise.input.pad_is_down=function(k) return k=="DPAD_RIGHT" end
+    step() step() assert(pos==2)
+    vise.input.pad_is_down=nil
+    step() step(37) assert(pos==1)
+    N.call=orig
+    print("PASS DualSense aliases, native action fallback and held edge")
+end
 assert(#testFleet.entries==10 and testFleet.active==2 and testFleet.parked==8)
 testFleet.entries[1].model="toros"
 testFleet.entries[2].model="elegy"
@@ -344,6 +387,19 @@ saved.rt_garage_42="banshee:empty:99999:0"
 sync() assert(issue=="review")
 resetData() go("filters",9) step(39) assert(lang==2 and saved.rt_language==2)
 step(39) assert(T("catalog")=="Catalog")
+resetData() go("filters",10)
+step(39) assert(pricePercent==110 and saved.rt_price_percent==110 and cars[byId.double][4]==15950)
+step(37) assert(cars[byId.double][4]==14500)
+applyPrices(50)
+assert(cars[byId.banshee][4]==12000)
+local oldGarage,oldPrice=decode("banshee:empty:24000:0")
+assert(oldGarage[1]==byId.banshee and oldPrice[1]==24000)
+assert(not decode("banshee:empty:99999:0"))
+applyPrices(500) assert(cars[byId.double][4]==72500)
+applyPrices(0) assert(pricePercent==100)
+saved.rt_price_percent=50 loadPreferences() assert(pricePercent==50)
+saved.rt_price_percent=nil loadPreferences() assert(pricePercent==100)
+print("PASS prices, persistence and previous purchase values")
 print("PASS BANK")
 do
     local fake={call=function(_,sig,id,guid)
@@ -407,11 +463,19 @@ do
     location.taken={}
     step(13) step() assert(mode=="nativeBuy" and registration.ready and row==2)
     step(13) assert(not registration and sent==0)
+    eventReply("tower118")
+    location.capacity=118 location.tower=true location.property=towerId
+    for i=1,117 do location.taken[baySlots[i]]=true end
+    v.config.property=towerId v.slot=baySlots[118] v.bay=118
+    step(13) step(38) assert(registration.bay==118)
+    location.taken[v.slot]=true
+    step(13) assert(not registration and calls==0 and sent==0)
+    location.taken[v.slot]=nil
     step(13) step(38) step(13) assert(registration.sent and calls==0)
     for i=1,6 do step() end
     assert(sent==1 and deleted==1 and not registration and calls==1 and balance==60500 and mode=="fleet")
     assert(saved.rt_native9_42=="clear")
-    step(13) step(88) assert(mode=="nativeSell" and row==2)
+    step(13) step(88) assert(mode=="nativeSell" and row==2 and registration.bay==118)
     step(13) assert(mode=="registered" and removedCount==0)
     local duplicate=table.clone(v)
     duplicate.guid=string.rep("d",16) duplicate.config={key=456,serial=2,bits=32}
@@ -424,6 +488,7 @@ do
     for i=1,9 do step() end
     assert(calls==2 and balance==75000 and removedCount==1 and saved.rt_native9_42=="clear" and not registration)
     assert(fleet.entries[1]==duplicate and msg==T("sell").." +"..money(14500))
+    print("PASS Tower bay 118 purchase, race and exact resale")
     v.garage=0 assert(not saleEligible(v)) v.garage=3
     v.config.bits=48 assert(saleEligible(v)) v.config.bits=32
     local banshee={model="banshee",garage=7,item=0x66a60ae5,ref=0xabcd1234,
@@ -446,7 +511,7 @@ do
     snap.entries={duplicate}
     confirmSale(registration)
     assert(removedCount==1 and calls==2 and not registration)
-    snap.entries={} snap.parked=0 location.taken={}
+    snap.entries={} snap.parked=0 location.taken={} location.tower=false location.capacity=1 location.property=12 v.config.property=12 v.slot=baySlots[1] v.bay=nil eventReply("towerOff")
     openCar(byId.double,"grid") step(13) step(38) step(13)
     for i=1,10 do
         if sent==2 then v.config.key=0 end
@@ -463,3 +528,6 @@ print("PASS",peak,sprites,"sprites")
 
 end
 runTests()
+
+end
+runApplication()

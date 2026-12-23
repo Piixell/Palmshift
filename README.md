@@ -1,10 +1,22 @@
-# Palmshift 2.0 Beta
+# Palmshift 2.0 Beta 2
 
-[Download the beta](https://github.com/Piixell/Palmshift/releases/tag/v2.0.0-beta.1) | [Stable v0.1.1](https://github.com/Piixell/Palmshift/releases/tag/v0.1.1)
+[Download the beta](https://github.com/Piixell/Palmshift/releases/tag/v2.0.0-beta.2) | [Stable v0.1.1](https://github.com/Piixell/Palmshift/releases/tag/v0.1.1)
 
 This experimental Windows build for GTA VI story mode adds the original vehicle garage to Palmshift on the iFruit phone. It targets DILIH 1.4.1 with VISE 0.5.2 and game profile 1.0.2.1.
 
 **Back up your saves before testing.** Purchases and sales affect your in-game inventory and BuckMe balance. Autosaves can make changes permanent. Restoring the previous mod version does not undo a transaction.
+
+## Changes in Beta 2
+
+- **[Pegassi Tower #5](https://github.com/Piixell/Palmshift/issues/5)**. With [ViceGarage](https://github.com/vicegarage/vicegarage) loaded and the tower owned, Palmshift recognizes all 118 bays in the original garage. It chooses the first available bay, checks it again before charging and shows the bay number in the list and both confirmation screens. Resale identifies the selected vehicle even when models match. Standard garages and the two local slots keep their capacities.
+- **[DualSense #6](https://github.com/Piixell/Palmshift/issues/6)**. Palmshift checks PlayStation button names, held-button transitions and the game's own phone controls before disabling them. If input still fails, include the `opening pad=` line in your report.
+- **[Prices #7](https://github.com/Piixell/Palmshift/issues/7)**. From the first catalog row press Up, open Filters and select Prices. Left and Right change the multiplier from 10% to 500% in steps of 10 percentage points. Set 100% to restore default pricing. VISE saves this preference. Original garage resale follows current prices. Local slots keep the amount paid.
+
+## Installation and verification
+
+Back up your story saves before testing. Close the game and launcher, extract `Palmshift-2.0.0-beta.2-win64.zip` and run `Install.cmd`. Upgrade both the script and inventory plugin together. ViceGarage is optional and distributed separately. Restore.cmd rolls back the mod files. Purchases, sales and game saves are separate.
+
+Offline tests cover all 118 slots, a full tower, gaps, occupancy changing during purchase, buying and selling in bay 118, simulated controller input and price persistence. A physical DualSense under Linux/Proton and live ViceGarage delivery and persistence still need verification. Original garage purchases and sales remain experimental.
 
 ## Changes since v0.1.1
 
@@ -16,11 +28,7 @@ This experimental Windows build for GTA VI story mode adds the original vehicle 
 
 The original garage uses a Luau script and the PalmshiftInventory.asi VISE plugin. The legacy two-slot Palmshift garage remains available separately.
 
-## Installation
-
-Download `Palmshift-2.0.0-beta.1-win64.zip` from the release assets. Close GTA and the launcher, extract the archive and run `Install.cmd`. The default target is Desktop/Larp/bin. Use `Restore.cmd` to roll back the mod.
-
-## Test status
+## Original garage test status
 
 Scooter Bros successfully delivered a Double-T after a manual save repair in dev.8. The automated purchase process introduced in dev.9 still needs an end-to-end in-game test, including delivery and a reload. It creates a temporary vehicle to capture its configuration. If identification fails, that vehicle may remain in the world.
 

@@ -9,6 +9,7 @@ local function guidText(g)
     return s
 end
 local function eventReply(s)
+    if s=="tower118" or s=="towerOff" then towerLoaded=s=="tower118" return end
     if type(s)~="string" or not registration then return end
     local tag,result,guid=s:match("^(%x+):(%l+):(%x+)$")
     if not tag or tag~=registration.tag or #guid~=32 or registration.reply then return end
@@ -32,11 +33,11 @@ local function endRegistration(key)
     msg=T(key)
 end
 local function nextSpot(snapshot)
-    local slots={0x2255fa35,0x1142580e,0xa772847c}
     for number,location in snapshot.locations do
         if location.kind~="garage" or not location.property or location.property==0x6b73f22b or location.property==0xa5e222d4 then continue end
+        if location.property==towerId and not location.tower then continue end
         for k=1,location.capacity do
-            if not location.taken[slots[k]] then return number,location.guid,slots[k] end
+            if not location.taken[baySlots[k]] then return number,location.guid,baySlots[k],if location.tower then k else nil end
         end
     end
 end
@@ -92,6 +93,7 @@ local function saleReason(v)
     local g=v.location
     if not g or g.kind~="garage" or not g.property or g.property==0 then return "saleGarage" end
     if g.property==0x6b73f22b or g.property==0xa5e222d4 then return "saleSpecial" end
+    if g.property==towerId and (not g.tower or not v.bay or not towerLoaded) then return "saleGarage" end
     if v.mismatch or (v.config and v.config.property~=g.property) then return "saleMismatch" end
     if not v.config then return "unknownSetup" end
     if v.config.key==0 or v.config.serial==0 then return "noSetup" end
@@ -110,7 +112,7 @@ local function startSale(v)
     log("sale preview model="..tostring(v.model).." ref="..hex(v.ref).." status="..(reason or "eligible"))
     if reason then msg=T(reason) return end
     car=byId[v.model]
-    registration={sale=true,selected=v,owner=owner,inventory=fleet.inventory,model=car,price=cars[car][4],
+    registration={bay=v.bay,sale=true,selected=v,owner=owner,inventory=fleet.inventory,model=car,price=cars[car][4],
         before=cash,key="rt_native9_"..owner,property=v.location.property,returnRow=row,time=0}
     go("nativeSell",2)
 end
@@ -186,7 +188,7 @@ local function previewRegistration()
     if journal and journal~="clear" then msg=T("review") return end
     local ok,summary,snapshot=pcall(inspectStorage,N)
     if not ok or not snapshot or snapshot.partial or identity()~=owner then msg=T("noFleet") return end
-    local number,target,spot=nextSpot(snapshot)
+    local number,target,spot,bay=nextSpot(snapshot)
     if not number then msg=T("full") return end
     local model=cars[car][5]
     local item=bit32.band(vise.joaat("vehiclespec_"..model.."_base_spec_item"),0xffffffff)
@@ -195,7 +197,7 @@ local function previewRegistration()
     sequence+=1
     local tag=hex(sequence)
     local plan=tag..hex(snapshot.inventory)..hex(item)..guidText(snapshot.personal)..guidText(target)..hex(spot)
-    registration={property=snapshot.locations[number].property,tag=tag,plan=plan,number=number,target=target,spot=spot,item=item,model=car,price=cars[car][4],
+    registration={bay=bay,property=snapshot.locations[number].property,tag=tag,plan=plan,number=number,target=target,spot=spot,item=item,model=car,price=cars[car][4],
         owner=owner,inventory=snapshot.inventory,before=cash,key=key,existing=existing,time=0}
     go("nativeBuy",2)
     log("registration preflight "..model.." garage="..number.." slot="..hex(spot))
@@ -209,6 +211,16 @@ local function confirmRegistration()
     if job or issue or owner~=r.owner or car~=r.model or identity()~=r.owner or not vise.gameui.phone.is_open()
         or r.before<r.price or bank(0)~=r.before or not N.call("STREAMING::IS_MODEL_VALID","u64->b",vise.mm3_64(cars[car][5])) then
         endRegistration("changed") return
+    end
+    if r.bay then
+        local _,now=inspectStorage(N)
+        local free=false
+        if now and not now.partial and now.inventory==r.inventory then
+            for _,g in now.locations do
+                if g.tower and g.guid==r.target and not g.taken[r.spot] then free=true end
+            end
+        end
+        if not free then endRegistration("changed") return end
     end
     local prior=store.get(r.key)
     if prior and prior~="clear" then endRegistration("review") return end
@@ -264,7 +276,7 @@ local function updateRegistration(dt)
         for _,v in snapshot.entries do
             if guidText(v.guid)==r.guid and v.item==r.item and v.parent==r.target and v.slot==r.spot and v.garage>0
                 and v.config and v.config.key==r.savedKey and v.config.property==r.property and not v.mismatch
-                and bit32.band(v.config.bits,32)~=0 and v.location.kind=="garage" then
+                and bit32.band(v.config.bits,32)~=0 and v.location.kind=="garage" and (not r.bay or v.bay==r.bay) then
                 verified=true
             end
         end
