@@ -41,6 +41,27 @@ if(!(Select-String -LiteralPath $target -SimpleMatch '["42"]="banshee:empty:2400
 if((Get-PalmshiftDigest $target).Hash -ne $old -or (Get-PalmshiftDigest $legacy).Hash -ne $before){throw 'Restore failed'}
 if((Test-Path $prior) -and !(Test-Path "$testBin/plugins/PalmshiftInventory.asi")){throw 'Previous plugin restore failed'}
 if((Test-Path $previousBeta) -and (Get-PalmshiftDigest "$testBin/plugins/PalmshiftInventory.asi").Hash -ne '2C1A920232FF6C94F89950B98A2C2DE6FE07ACBF0272CFE7B468C25D7FE68A1F'){throw 'Beta 1 rollback mismatch'}
+foreach($version in '0.1.1','2.0.0-beta.1','2.0.0-beta.2'){
+    $priorZip=Join-Path $root "../Palmshift-$version-win64.zip"
+    if(!(Test-Path $priorZip)){continue}
+    $priorBin="$root/$version/bin"
+    New-Item -ItemType Directory -Path "$root/$version" | Out-Null
+    Copy-Item -LiteralPath $testBin -Destination $priorBin -Recurse
+    if(Test-Path "$priorBin/plugins/PalmshiftInventory.asi"){
+        Move-Item -LiteralPath "$priorBin/plugins/PalmshiftInventory.asi" -Destination "$root/$version/fixture.bak"
+    }
+    $priorPackage="$root/$version-package"
+    [IO.Compression.ZipFile]::ExtractToDirectory($priorZip,$priorPackage)
+    Copy-Item -Path "$priorPackage/bin/*" -Destination $priorBin -Recurse -Force
+    & $install -Bin $priorBin
+    if((Get-PalmshiftDigest "$priorBin/plugins/PalmshiftInventory.asi").Hash -ne (Get-PalmshiftDigest "$package/bin/plugins/PalmshiftInventory.asi").Hash){throw 'Upgrade failed'}
+    & $install -Bin $priorBin -Restore
+    foreach($previousFile in Get-ChildItem "$priorPackage/bin" -File -Recurse){
+        $relative=$previousFile.FullName.Substring((Resolve-Path "$priorPackage/bin").Path.Length)
+        if((Get-PalmshiftDigest "$priorBin$relative").Hash -ne (Get-PalmshiftDigest $previousFile.FullName).Hash){throw "Rollback mismatch $relative"}
+    }
+    Write-Output "PASS $version upgrade and rollback"
+}
 $flat=Join-Path $root 'Whiskey'
 Copy-Item -LiteralPath $testBin -Destination $flat -Recurse
 $flatTarget="$flat/scripts/palmshift_rt.luau"

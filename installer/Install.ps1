@@ -35,7 +35,7 @@ function Copy-Checked($From,$To){
 $plugin=Join-Path $Bin 'plugins/PalmshiftInventory.asi'
 $pluginHash='749C139A5D7D8BCF3305E16773F91271569B2A45FA37F406112B3471BFB10D53'
 $newPluginHash='@PLUGIN_HASH@'
-$previousHashes=@($pluginHash,'2C1A920232FF6C94F89950B98A2C2DE6FE07ACBF0272CFE7B468C25D7FE68A1F','65F1543B75E3294895D905DE18BF96CBD6C136F0635CD11CE37149A65C48435E')
+$previousHashes=@($pluginHash,'4BA4FC4A2A17C41A63C7A0D0C81C4602FB1173419E030E4A0DA6BF829C991CCE','2C1A920232FF6C94F89950B98A2C2DE6FE07ACBF0272CFE7B468C25D7FE68A1F','65F1543B75E3294895D905DE18BF96CBD6C136F0635CD11CE37149A65C48435E')
 if($Restore){
     $record=Join-Path $backRoot 'active.txt'
     $id=([IO.File]::ReadAllText($record)).Trim()
@@ -96,10 +96,24 @@ if(Test-Path -LiteralPath $dest){
     if(($current -ceq $body) -and (Test-Path -LiteralPath $plugin) -and (Get-PalmshiftDigest $plugin).Hash -eq $newPluginHash){Write-Output 'Already installed';return}
     if(!$current.Contains('-- Palmshift 0.1.2-dev.5 ') -and !$current.Contains('-- Palmshift 0.1.2-dev.4 ') -and !$current.Contains('-- Palmshift 0.1.2-dev.3 ') -and !$current.Contains('-- Palmshift 0.1.2-dev.2 ') -and !$current.Contains('-- Palmshift 0.1.2-dev.1 ') -and !$current.Contains('-- Palmshift 0.1.1 ') -and !$current.Contains('Palmshift 2.0.0-') -and !$current.Contains('-- Palmshift @VERSION@ ')){throw 'Unrecognized existing script'}
 }
+$compatibleImages=@{
+    'palmshift_photos/bikes_gtabase.png'=@('23b15f86bf8957a70be001d3de294cf13a1fe666abe386a6c697f36670f83b9a','d5c7c875e0273cff32df49e650110d05c4c2737234667ccaafe43b10bf5e25e8')
+    'palmshift_photos/cars0.png'=@('4c9410ceaf9b95efab867d434c8130e03df1ab7647234f6dce62d13550b07df4','92c1bc857e91aeabeb69c01e293554b6bc0e7b70b293c307c9f7ed995a0cc494')
+    'palmshift_photos/cars1.png'=@('876c5dfe39e4fabdd85c68ddf1faeca0a21daf5f62089a8d47cf552d7a06457b','ba163e32f46d2ed23a74ad664e6179b9b259e99ca3dc979912c2b125ca8814fa')
+    'palmshift_photos/cars2.png'=@('971a210bc2aeb121d989159ecad62b2124bc6785c5a021da7488ff82e052a2c8','dd74eda6fad9113fcded7855bc20d5ecdf23214789aaac7ed3c741048241af88')
+    'palmshift_photos/cars3.png'=@('14e85a7db51429c9c926db1522eed5654c4c94cd35d23aebca23667465575c06','acbcdaaa45455dbbad2f16da098e40d96767b6b764a13f05203c0b9bcb30f8bb')
+    'palmshift_photos/cars4.png'=@('241b08a807d6b1eaa623a9b5a867f38945aad0c8322e3d078a94f93e576c7356','d8e6ae56ac0e9f98be0fdec80658525c0d0ae6a3601134ed25fdddabcc4735ea')
+    'palmshift_photos/cars5.png'=@('34414e9590efcd4c4a9b8c543a6fef2edc8cb890693466351ccf3e4bfd857d88','578b087c85459f56f02527b4a447511ca2e72c54ae34cbfab0fb2666b6b6768e')
+    'palmshift_photos/cars6.png'=@('0a90498a7d0a992b4de1fdecc8f939d0a063e4daeac643fc04cec3fb66d548fa','d9ed91e9a687e0c5041e3227f76e25057deab2cecf49e6a31c9b3b0157033205')
+    'palmshift_rt.png'=@('2a1187ca89a73d152e84c20b81394a6b8f11d6e15fb441b5d45a564ad49880d2','ffeb9fa85e5d2587f00323d44b01df5294fe5ba7947fdf50136b9b75fd7f5fc0')
+}
 $files=@('palmshift_rt.png','palmshift_photos/bikes_gtabase.png')+@(0..6 | ForEach-Object {"palmshift_photos/cars$_.png"})
 foreach($file in $files){
     $hash=(Get-PalmshiftDigest -LiteralPath "$source/$file").Hash
-    if((Test-Path -LiteralPath "$scripts/$file") -and (Get-PalmshiftDigest -LiteralPath "$scripts/$file").Hash -ne $hash){throw "Conflicting local resource $file"}
+    if(Test-Path -LiteralPath "$scripts/$file"){
+        $existing=(Get-PalmshiftDigest -LiteralPath "$scripts/$file").Hash
+        if($existing -ne $hash -and $existing -notin $compatibleImages[$file]){throw "Conflicting local resource $file"}
+    }
 }
 $id=Get-Date -Format 'yyyyMMdd-HHmmss-fff'
 $backup=Join-Path $backRoot $id

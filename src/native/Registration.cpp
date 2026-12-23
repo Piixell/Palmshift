@@ -1,4 +1,4 @@
-// Palmshift 2.0.0-beta.2. Script record layouts adapted from Leering/PandaMart
+// Palmshift 2.0.0. Script record layouts adapted from Leering/PandaMart
 // shop.rs 1927c7ea (MIT, Copyright (c) 2026 Leering). See LICENSE-PANDA.txt.
 // No process patches. Only VISE script-thread invocations on the matched build.
 #define NOMINMAX
@@ -276,7 +276,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host,vise_plugin_info_v1* info){
     if(!vise_host_compatible(host)||!info||!host->invoke_native||!host->subscribe_event||
        !host->emit_event||!host->target_image||!host->register_tick)return VISE_ERR_ABI_MISMATCH;
     api=host;
-    *info={sizeof(*info),1,5,sv("PalmshiftInventory"),sv("2.0.0-beta.2"),sv("Palmshift")};
+    *info={sizeof(*info),1,5,sv("PalmshiftInventory"),sv("2.0.0"),sv("Palmshift")};
     auto result=api->subscribe_event(api->ctx,sv("Palmshift.Inventory9.command"),onEvent,nullptr,&eventHandle);
     if(result!=VISE_OK)return result;
     result=api->register_tick(api->ctx,tick,nullptr,&tickHandle);
