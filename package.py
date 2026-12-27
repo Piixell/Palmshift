@@ -106,7 +106,7 @@ for part in ("inventory", "market", "registration", "locale", "bank", "local_gar
 names=set(re.findall(r'call\("([A-Z]+::[A-Z_]+)"',app))-{'ENTITY::_GET_ENTITY_ATTACHED_TO_PED_'}
 names.update(re.findall(r'(?:probeValue\(|pcall\(call,)"([A-Z]+::[A-Z_]+)"',app))
 names.update(re.findall(r'pcall\(N.call,"([A-Z]+::[A-Z_]+)"',app))
-names.difference_update({'VISE::_CREATE_VEHICLE','VISE::_ADD_CASH'})
+names.difference_update({'VISE::_CREATE_VEHICLE','VISE::_ADD_CASH','VISE::_CREATE_VEHICLE_TRACKED','VISE::_CREATE_RESULT','VISE::_CREATE_RELEASE'})
 names.update('ENTITY::_GET_ENTITY_ATTACHED_TO_PED_'+s+'_HAND' for s in ('LEFT','RIGHT'))
 lookup='local nativeIds={\n'+''.join('["'+k+'"]="'+hashes[k]+'",\n' for k in sorted(names))+'}\n'
 inventory = module("inventory")
