@@ -432,6 +432,7 @@ do
         slot=0x2255fa35,ref=7,config={key=123,property=12,bits=32,serial=1}}
     inspectStorage=function() return "test",snap end
     local sent,removedCount,deleted=0,0,0
+    local tracker,tracked=0xBCD8A25F,false
     listening=true
     vise.memory={read=function() end}
     vise.events={emit=function(channel,payload)
@@ -449,7 +450,13 @@ do
     nearby={}
     N.call=function(name,sig,a,b,...)
         if name=="ENTITY::GET_ENTITY_COORDS" and a=="new" then return 0.375,-0.625,-17 end
-        if name=="VEHICLE::_ADD_VEHICLE_TO_STORED_STATES" then assert(a=="new" and b) return 123 end
+        if name=="VISE::_CREATE_VEHICLE_TRACKED" then tracked=true table.insert(nearby,"new") return 1 end
+        if name=="VISE::_CREATE_RESULT" then assert(tracked and a==1) return 2,"new" end
+        if name=="VISE::_CREATE_RELEASE" then assert(tracked and a==1) tracked=false return end
+        if name=="ENTITY::IS_ENTITY_A_MISSION_ENTITY" and a=="new" then return true end
+        if name=="VEHICLE::_GET_CURRENT_MOD_ITEM_IN_SLOT_ON_VEHICLE" then assert(a=="new" and b==0x8C570222) return tracker end
+        if name=="VEHICLE::_REMOVE_MOD_ITEM_FROM_VEHICLE" then assert(a=="new" and b==tracker) tracker=0 return end
+        if name=="VEHICLE::_ADD_VEHICLE_TO_STORED_STATES" then assert(a=="new" and b and tracker==0 and tracked) return 123 end
         if name=="VEHICLE::DELETE_VEHICLE" then assert(buffer.tostring(a)=="new") deleted+=1 nearby={} return end
         if name=="INVENTORY::_REMOVE_INVENTORY_ITEM_BY_GUID" then
             assert(a==42 and buffer.readstring(b,0,16)==guid)
@@ -473,7 +480,7 @@ do
     location.taken[v.slot]=nil
     step(13) step(38) step(13) assert(registration.sent and calls==0)
     for i=1,6 do step() end
-    assert(sent==1 and deleted==1 and not registration and calls==1 and balance==60500 and mode=="fleet")
+    assert(sent==1 and deleted==1 and not registration and calls==1 and balance==60500 and mode=="fleet" and not tracked and tracker==0)
     assert(saved.rt_native9_42=="clear")
     step(13) step(88) assert(mode=="nativeSell" and row==2 and registration.bay==118)
     step(13) assert(mode=="registered" and removedCount==0)

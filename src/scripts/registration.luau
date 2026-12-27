@@ -22,6 +22,14 @@ if vise.events and vise.events.on then
 end
 local function endRegistration(key)
     local r=registration
+    if r and r.spawnRequest then
+        local ok,state,h=pcall(N.call,"VISE::_CREATE_RESULT","u32->i32,h",r.spawnRequest)
+        if ok and state==2 and valid(h) and sameModel(h,r.hash) then
+            pcall(N.call,"VEHICLE::DELETE_VEHICLE","buf->",buffer.fromstring(h))
+        end
+        pcall(N.call,"VISE::_CREATE_RELEASE","u32->",r.spawnRequest)
+        r.spawnRequest=nil
+    end
     if r and r.hash then pcall(N.call,"STREAMING::SET_MODEL_AS_NO_LONGER_NEEDED","u64->",r.hash) end
     if r and r.sent and not r.submitted then
         if r.savedKey then pcall(N.call,"VEHICLE::_RELEASE_KEPT_VEHICLE_STATE","u32->",r.savedKey) end
@@ -41,8 +49,8 @@ local function nextSpot(snapshot)
         end
     end
 end
--- VISE queues a model, not an entity handle. Only accept one new exact match
--- at a vacant, isolated staging point. Never deliver this entity to the player.
+-- Registration uses the exact entity handle returned by the tracked spawn request.
+-- Only operate on that entity, after verifying the model and staging position.
 local function stageRegistration(r)
     if not r.point then
         if not N.call("STREAMING::HAS_MODEL_LOADED","u64->b",r.hash) then return end
@@ -50,8 +58,10 @@ local function stageRegistration(r)
         r.point={x=x+0.375,y=y-0.625,z=z-18}
         if next(scanVehicles(r.point,6)) then endRegistration("busy") return end
         local p=r.point
-        local result=N.call("VISE::_CREATE_VEHICLE","u64,v3,f32->i32",r.hash,p.x,p.y,p.z,0)
-        if result~=1 then endRegistration("refused") return end
+        local ok,request=pcall(N.call,"VISE::_CREATE_VEHICLE_TRACKED","u64,v3,f32->u32",r.hash,p.x,p.y,p.z,0)
+        if not ok or type(request)~="number" or request==0 then endRegistration("refused") return end
+        r.spawnRequest=request
+        log("registration tracked request="..tostring(request))
         r.time=0
         return
     end
@@ -68,21 +78,49 @@ local function stageRegistration(r)
         if not pcall(vise.events.emit,"Palmshift.Inventory9.command","B"..r.plan..hex(key)) then endRegistration("review") end
         return
     end
-    local p=r.point
-    local h
-    for v in scanVehicles(p,5) do
-        if h or not sameModel(v,r.hash) then endRegistration("unmatched") return end
-        local x,y,z=N.call("ENTITY::GET_ENTITY_COORDS","h,b->v3",v,true)
-        if math.abs(x-p.x)>0.1 or math.abs(y-p.y)>0.1 or math.abs(z-p.z)>2 then endRegistration("unmatched") return end
-        h=v
+    if not r.spawnRequest then endRegistration("refused") return end
+    local ok,state,h=pcall(N.call,"VISE::_CREATE_RESULT","u32->i32,h",r.spawnRequest)
+    if not ok then endRegistration("refused") return end
+    if state==1 then return end
+    if state~=2 or not valid(h) or not sameModel(h,r.hash) then
+        log("registration tracked failed state="..tostring(state))
+        endRegistration("unmatched") return
     end
-    if not h then return end
-    if N.call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",h) then endRegistration("unmatched") return end
-    local ok,key=pcall(N.call,"VEHICLE::_ADD_VEHICLE_TO_STORED_STATES","h,b->u32",h,true)
-    if ok and type(key)=="number" and key~=0 and key~=0xffffffff then r.savedKey=key end
+    local p=r.point
+    local x,y,z=N.call("ENTITY::GET_ENTITY_COORDS","h,b->v3",h,true)
+    if math.abs(x-p.x)>0.1 or math.abs(y-p.y)>0.1 or math.abs(z-p.z)>2 then
+        log("registration tracked rejected position offset="..tostring(x-p.x)..","..tostring(y-p.y)..","..tostring(z-p.z))
+        endRegistration("unmatched") return
+    end
+    -- The tracker is a vehicle mod item. Wait for removal to be confirmed
+    -- before capturing the configuration that Scooter Bros will deliver.
+    local readOk,item=pcall(N.call,"VEHICLE::_GET_CURRENT_MOD_ITEM_IN_SLOT_ON_VEHICLE","h,u32->i32",h,0x8C570222)
+    if not readOk or type(item)~="number" then
+        log("registration tracker read failed")
+        endRegistration("refused") return
+    end
+    item=bit32.band(item,0xffffffff)
+    if item~=0 and item~=0xffffffff then
+        if not r.trackerRequested then
+            local removed=pcall(N.call,"VEHICLE::_REMOVE_MOD_ITEM_FROM_VEHICLE","h,u32->",h,item)
+            if not removed then endRegistration("refused") return end
+            r.trackerRequested=item
+            log("registration tracker removal requested item="..hex(item))
+        elseif r.trackerRequested~=item then
+            log("registration tracker changed unexpectedly")
+            endRegistration("refused") return
+        end
+        return
+    end
+    log("registration tracker verified absent")
+    log("registration tracked entity verified mission="..tostring(N.call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",h)))
+    local stored,key=pcall(N.call,"VEHICLE::_ADD_VEHICLE_TO_STORED_STATES","h,b->u32",h,true)
+    if stored and type(key)=="number" and key~=0 and key~=0xffffffff then r.savedKey=key end
     r.cleanup=h
     log("registration staging cleanup key="..hex(r.savedKey or 0))
     N.call("VEHICLE::DELETE_VEHICLE","buf->",buffer.fromstring(h))
+    N.call("VISE::_CREATE_RELEASE","u32->",r.spawnRequest)
+    r.spawnRequest=nil
 end
 -- Sell only a parked, catalogued vehicle with a consistent ordinary garage.
 -- 0x10 is also present on ordinary parked cars. Classify the garage itself.
